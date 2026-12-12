@@ -1,63 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import {
-  evaluateCredit,
-  maskPhone,
-  type CreditLimit,
-  type CreditState,
-  type SupplierCredit,
-  type SupplierStatus,
-} from '@app/shared';
-import type { Prisma } from '@app/db';
+import { maskPhone, type SupplierStatus } from '@app/shared';
 import { AuditService } from '../audit/audit.service.js';
 import { Errors } from '../common/errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { SettingsService } from '../settings/settings.service.js';
 import type { CreateSupplierInput } from './suppliers.schemas.js';
-
-type Db = Prisma.TransactionClient;
 
 @Injectable()
 export class SuppliersService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly settings: SettingsService,
     private readonly audit: AuditService,
   ) {}
-
-  /** العمولات غير المسددة (مبدئية + مؤكدة) لكل مورد */
-  async creditFor(
-    supplierIds: string[],
-    db: Db = this.prisma.client,
-  ): Promise<Map<string, SupplierCredit>> {
-    const rows = await db.commission.groupBy({
-      by: ['supplierId'],
-      where: { supplierId: { in: supplierIds }, status: { in: ['PROVISIONAL', 'CONFIRMED'] } },
-      _sum: { amount: true },
-      _count: { _all: true },
-    });
-    const map = new Map<string, SupplierCredit>(
-      supplierIds.map((id) => [id, { outstandingAmount: 0, outstandingCount: 0 }]),
-    );
-    for (const r of rows) {
-      map.set(r.supplierId, {
-        outstandingAmount: r._sum.amount ?? 0,
-        outstandingCount: r._count._all,
-      });
-    }
-    return map;
-  }
-
-  /** حد المديونية الفعلي: الخاص بالمورد إن وُجد وإلا العام */
-  effectiveLimit(
-    supplier: { creditLimitAmount: number | null; creditLimitCount: number | null },
-    global: CreditLimit,
-  ): CreditLimit {
-    return {
-      maxAmount: supplier.creditLimitAmount ?? global.maxAmount,
-      maxUnpaidCount: supplier.creditLimitCount ?? global.maxUnpaidCount,
-      warnAtBasisPoints: global.warnAtBasisPoints,
-    };
-  }
 
   async create(input: CreateSupplierInput, actorId: string) {
     const db = this.prisma.client;
@@ -112,25 +65,18 @@ export class SuppliersService {
     });
   }
 
-  /** قائمة الموردين للإدارة مع حالة المديونية. الأرقام مخفية جزئيًا. */
+  /** قائمة الموردين للإدارة. الأرقام مخفية جزئيًا. */
   async list() {
-    const db = this.prisma.client;
-    const [suppliers, settings] = await Promise.all([
-      db.supplier.findMany({
-        orderBy: { createdAt: 'desc' },
-        include: {
-          baseCity: { select: { nameAr: true } },
-          cities: { select: { cityId: true } },
-          makes: { select: { makeId: true } },
-          categories: { select: { categoryId: true } },
-        },
-      }),
-      this.settings.get(),
-    ]);
-    const credit = await this.creditFor(suppliers.map((s) => s.id));
+    const suppliers = await this.prisma.client.supplier.findMany({
+      orderBy: { createdAt: 'desc' },
+      include: {
+        baseCity: { select: { nameAr: true } },
+        cities: { select: { cityId: true } },
+        makes: { select: { makeId: true } },
+        categories: { select: { categoryId: true } },
+      },
+    });
     return suppliers.map((s) => {
-      const c = credit.get(s.id) ?? { outstandingAmount: 0, outstandingCount: 0 };
-      const state: CreditState = evaluateCredit(c, this.effectiveLimit(s, settings.creditLimit));
       return {
         id: s.id,
         name: s.name,
@@ -140,7 +86,6 @@ export class SuppliersService {
         cityIds: s.cities.map((x) => x.cityId),
         makeIds: s.makes.map((x) => x.makeId),
         categoryIds: s.categories.map((x) => x.categoryId),
-        credit: { ...c, state },
         createdAt: s.createdAt,
       };
     });

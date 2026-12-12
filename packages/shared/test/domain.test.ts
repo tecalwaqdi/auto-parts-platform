@@ -8,12 +8,9 @@ import {
   assertRfqTransition,
   canTransitionRfq,
   checkSupplierEligibility,
-  commissionConfigSchema,
-  computeCommission,
   computeOfferTotals,
   computeOpenFee,
   createRfqSchema,
-  evaluateCredit,
   formatOfferCode,
   formatRfqCode,
   formatSar,
@@ -24,7 +21,6 @@ import {
   resolveSaleConfirmation,
   sarToHalalas,
   submitOfferSchema,
-  type CreditLimit,
 } from '../src/index.js';
 
 describe('money', () => {
@@ -143,47 +139,15 @@ describe('pricing', () => {
     ).toThrow(PricingError);
   });
   it('computes open fee fixed and percent with min/max', () => {
-    expect(computeOpenFee({ type: 'FIXED', amount: 2_500 }, 999_999)).toBe(2_500);
+    expect(computeOpenFee({ type: 'FIXED', amount: 1_500 }, 999_999)).toBe(1_500);
     const pct = { type: 'PERCENT', basisPoints: 300, min: 1_000, max: 5_000 } as const;
     expect(computeOpenFee(pct, 10_000)).toBe(1_000);
     expect(computeOpenFee(pct, 100_000)).toBe(3_000);
     expect(computeOpenFee(pct, 1_000_000)).toBe(5_000);
   });
-  it('computes tiered commission', () => {
-    const cfg = commissionConfigSchema.parse({
-      type: 'TIERED',
-      tiers: [
-        { upTo: 50_000, basisPoints: 800 },
-        { upTo: 200_000, basisPoints: 500 },
-        { upTo: null, basisPoints: 300 },
-      ],
-    });
-    expect(computeCommission(cfg, 50_000)).toBe(4_000);
-    expect(computeCommission(cfg, 100_000)).toBe(5_000);
-    expect(computeCommission(cfg, 1_000_000)).toBe(30_000);
-  });
-  it('rejects unsorted or closed tiers', () => {
-    expect(
-      commissionConfigSchema.safeParse({
-        type: 'TIERED',
-        tiers: [{ upTo: 100, basisPoints: 1 }],
-      }).success,
-    ).toBe(false);
-    expect(
-      commissionConfigSchema.safeParse({
-        type: 'TIERED',
-        tiers: [
-          { upTo: 500, basisPoints: 1 },
-          { upTo: 100, basisPoints: 1 },
-          { upTo: null, basisPoints: 1 },
-        ],
-      }).success,
-    ).toBe(false);
-  });
 });
 
-describe('routing and credit', () => {
-  const limit: CreditLimit = { maxAmount: 10_000, maxUnpaidCount: 5, warnAtBasisPoints: 8_000 };
+describe('routing', () => {
   const supplier = {
     status: 'ACTIVE' as const,
     cityIds: ['riyadh'],
@@ -191,48 +155,35 @@ describe('routing and credit', () => {
     categoryIds: ['brakes'],
   };
   const rfq = { cityId: 'riyadh', makeId: 'toyota', categoryIds: ['brakes', 'engine'] };
-  const noDebt = { outstandingAmount: 0, outstandingCount: 0 };
 
-  it('evaluates credit state', () => {
-    expect(evaluateCredit(noDebt, limit)).toBe('OK');
-    expect(evaluateCredit({ outstandingAmount: 8_000, outstandingCount: 1 }, limit)).toBe(
-      'NEAR_LIMIT',
-    );
-    expect(evaluateCredit({ outstandingAmount: 10_000, outstandingCount: 1 }, limit)).toBe(
-      'BLOCKED',
-    );
-    expect(evaluateCredit({ outstandingAmount: 0, outstandingCount: 5 }, limit)).toBe('BLOCKED');
-  });
-  it('routes only to matching active suppliers within credit', () => {
-    expect(checkSupplierEligibility(supplier, noDebt, limit, rfq)).toEqual({ eligible: true });
-    expect(
-      checkSupplierEligibility({ ...supplier, status: 'SUSPENDED' }, noDebt, limit, rfq),
-    ).toEqual({ eligible: false, reason: 'INACTIVE' });
-    expect(checkSupplierEligibility(supplier, noDebt, limit, { ...rfq, cityId: 'jeddah' })).toEqual(
-      { eligible: false, reason: 'CITY_NOT_COVERED' },
-    );
-    expect(checkSupplierEligibility(supplier, noDebt, limit, { ...rfq, makeId: 'kia' })).toEqual({
+  it('routes only to matching active suppliers', () => {
+    expect(checkSupplierEligibility(supplier, rfq)).toEqual({ eligible: true });
+    expect(checkSupplierEligibility({ ...supplier, status: 'SUSPENDED' }, rfq)).toEqual({
+      eligible: false,
+      reason: 'INACTIVE',
+    });
+    expect(checkSupplierEligibility(supplier, { ...rfq, cityId: 'jeddah' })).toEqual({
+      eligible: false,
+      reason: 'CITY_NOT_COVERED',
+    });
+    expect(checkSupplierEligibility(supplier, { ...rfq, makeId: 'kia' })).toEqual({
       eligible: false,
       reason: 'MAKE_NOT_COVERED',
     });
-    expect(
-      checkSupplierEligibility(supplier, noDebt, limit, { ...rfq, categoryIds: ['engine'] }),
-    ).toEqual({ eligible: false, reason: 'CATEGORY_NOT_COVERED' });
-    expect(
-      checkSupplierEligibility(
-        supplier,
-        { outstandingAmount: 20_000, outstandingCount: 1 },
-        limit,
-        rfq,
-      ),
-    ).toEqual({ eligible: false, reason: 'CREDIT_LIMIT_REACHED' });
+    expect(checkSupplierEligibility(supplier, { ...rfq, categoryIds: ['engine'] })).toEqual({
+      eligible: false,
+      reason: 'CATEGORY_NOT_COVERED',
+    });
   });
   it('treats empty make/category lists as "all"', () => {
     expect(
-      checkSupplierEligibility({ ...supplier, makeIds: [], categoryIds: [] }, noDebt, limit, {
-        ...rfq,
-        makeId: 'kia',
-      }),
+      checkSupplierEligibility(
+        { ...supplier, makeIds: [], categoryIds: [] },
+        {
+          ...rfq,
+          makeId: 'kia',
+        },
+      ),
     ).toEqual({ eligible: true });
   });
 });

@@ -12,7 +12,7 @@ interface Overview {
   offerRate: number;
   unlockedOffers: number;
   feesCollected: number;
-  unpaidCommissions: number;
+  completedSales: number;
   needsAttention: {
     id: string;
     code: string;
@@ -43,7 +43,7 @@ export default function AdminHomePage() {
         { label: 'نسبة الطلبات التي تلقت عروضًا', value: `${Math.round(data.offerRate * 100)}%` },
         { label: 'عروض مفتوحة (مدفوعة)', value: String(data.unlockedOffers) },
         { label: 'رسوم محصلة', value: formatSar(data.feesCollected) },
-        { label: 'عمولات غير مسددة', value: formatSar(data.unpaidCommissions) },
+        { label: 'بيوع مكتملة', value: data.completedSales.toLocaleString('ar-SA') },
       ]
     : [];
 

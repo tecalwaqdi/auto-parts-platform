@@ -24,7 +24,7 @@ export class AdminController {
   async overview() {
     const db = this.prisma.client;
     const since = new Date(Date.now() - 30 * 86_400_000);
-    const [newRfqs, withOffers, openOffers, feesCollected, unpaidCommissions, needsAttention] =
+    const [newRfqs, withOffers, openOffers, feesCollected, completedSales, needsAttention] =
       await Promise.all([
         db.rfq.count({ where: { createdAt: { gte: since } } }),
         db.rfq.count({ where: { createdAt: { gte: since }, offers: { some: {} } } }),
@@ -33,10 +33,7 @@ export class AdminController {
           where: { status: 'SUCCEEDED', confirmedAt: { gte: since } },
           _sum: { amount: true },
         }),
-        db.commission.aggregate({
-          where: { status: { in: ['PROVISIONAL', 'CONFIRMED'] } },
-          _sum: { amount: true },
-        }),
+        db.rfq.count({ where: { status: 'COMPLETED', updatedAt: { gte: since } } }),
         db.rfq.findMany({
           where: {
             OR: [
@@ -64,7 +61,7 @@ export class AdminController {
       offerRate: newRfqs === 0 ? 0 : withOffers / newRfqs,
       unlockedOffers: openOffers,
       feesCollected: feesCollected._sum.amount ?? 0,
-      unpaidCommissions: unpaidCommissions._sum.amount ?? 0,
+      completedSales,
       needsAttention: needsAttention.map((r) => ({
         id: r.id,
         code: formatRfqCode(r.seq),

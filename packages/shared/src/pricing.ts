@@ -1,5 +1,5 @@
 import { applyBasisPoints, assertHalalas, clamp, type Halalas } from './money.js';
-import type { CommissionConfig, OpenFeeConfig } from './settings.js';
+import type { OpenFeeConfig } from './settings.js';
 
 export interface OfferLineInput {
   /** الكمية المتوفرة لدى المورد */
@@ -56,22 +56,5 @@ export function computeOpenFee(config: OpenFeeConfig, offerTotal: Halalas): Hala
       return config.amount;
     case 'PERCENT':
       return clamp(applyBasisPoints(offerTotal, config.basisPoints), config.min, config.max);
-  }
-}
-
-/** عمولة المورد على قيمة البيع (إجمالي القطع بدون التوصيل) */
-export function computeCommission(config: CommissionConfig, saleAmount: Halalas): Halalas {
-  assertHalalas(saleAmount, 'saleAmount');
-  switch (config.type) {
-    case 'FIXED':
-      return config.amount;
-    case 'PERCENT':
-      return applyBasisPoints(saleAmount, config.basisPoints);
-    case 'TIERED': {
-      const tier =
-        config.tiers.find((t) => t.upTo === null || saleAmount <= t.upTo) ??
-        config.tiers[config.tiers.length - 1]!;
-      return applyBasisPoints(saleAmount, tier.basisPoints);
-    }
   }
 }

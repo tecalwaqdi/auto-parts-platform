@@ -11,7 +11,6 @@ import { Errors } from '../common/errors.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SettingsService } from '../settings/settings.service.js';
-import { SuppliersService } from '../suppliers/suppliers.service.js';
 
 const CANCELLABLE: RfqStatus[] = ['DRAFT', 'OPEN', 'OFFERS_RECEIVED', 'OFFER_SELECTED'];
 /** الحالات التي يُكشف فيها المورد المختار للعميل */
@@ -23,7 +22,6 @@ export class RfqsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly settings: SettingsService,
-    private readonly suppliers: SuppliersService,
     private readonly notifications: NotificationsService,
   ) {}
 
@@ -98,7 +96,7 @@ export class RfqsService {
         },
       });
 
-      // التوزيع: الموردون النشطون في المدينة، المطابقون للماركة والتصنيف، وضمن حد المديونية
+      // التوزيع: الموردون النشطون في المدينة، المطابقون للماركة والتصنيف
       const candidates = await tx.supplier.findMany({
         where: { status: 'ACTIVE', cities: { some: { cityId: input.cityId } } },
         include: {
@@ -107,10 +105,6 @@ export class RfqsService {
           categories: { select: { categoryId: true } },
         },
       });
-      const credit = await this.suppliers.creditFor(
-        candidates.map((s) => s.id),
-        tx,
-      );
       const target = {
         cityId: input.cityId,
         makeId: input.makeId,
@@ -125,8 +119,6 @@ export class RfqsService {
               makeIds: s.makes.map((m) => m.makeId),
               categoryIds: s.categories.map((c) => c.categoryId),
             },
-            credit.get(s.id) ?? { outstandingAmount: 0, outstandingCount: 0 },
-            this.suppliers.effectiveLimit(s, settings.creditLimit),
             target,
           ).eligible,
       );
