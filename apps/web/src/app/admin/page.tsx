@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { StatusBadge, formatSar } from '@/components/brand';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/use-auth';
+import { AdminNav } from './AdminNav';
 
 interface Overview {
   periodDays: number;
@@ -49,6 +50,7 @@ export default function AdminHomePage() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
+      <AdminNav />
       <h1 className="font-display text-3xl font-bold">لوحة المعلومات التنفيذية</h1>
       {data && <p className="text-ink-muted">آخر {data.periodDays} يومًا</p>}
       {error && <p className="error-box mt-4">{error}</p>}

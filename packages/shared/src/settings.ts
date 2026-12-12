@@ -3,20 +3,35 @@ import { z } from 'zod';
 /**
  * إعدادات المنصة المالية والتشغيلية. كلها قابلة للتعديل من لوحة الإدارة.
  *
- * نموذج الدخل المعتمد من المالك: العميل وحده يدفع رسوم فتح العرض (15 ر.س ثابتة)
- * ليرى بيانات المورد، ولا توجد عمولة على المورد ولا حد مديونية.
+ * نموذج الدخل المعتمد من المالك: العميل وحده يدفع رسوم فتح العرض (15% افتراضيًا، والإدارة
+ * تغيّرها لنسبة أو مبلغ ثابت) ليرى بيانات المورد، ولا توجد عمولة على المورد ولا حد مديونية.
  */
 
 const halalas = z.number().int().nonnegative();
 const basisPoints = z.number().int().min(0).max(10_000);
 
+/**
+ * رسوم فتح العرض التي يدفعها العميل. تختارها الإدارة:
+ * - FIXED: مبلغ ثابت بالهللات
+ * - PERCENT: نسبة (نقاط أساس، 1500 = 15%) من سعر القطع فقط (ITEMS) أو من الإجمالي مع التوصيل (TOTAL)،
+ *   مع حد أدنى وحد أعلى اختياريين
+ */
 export const openFeeConfigSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('FIXED'), amount: halalas }),
+  z.object({ type: z.literal('FIXED'), amount: halalas.min(1, 'الرسوم يجب أن تكون أكبر من صفر') }),
   z
-    .object({ type: z.literal('PERCENT'), basisPoints, min: halalas, max: halalas })
-    .refine((v) => v.min <= v.max, { message: 'min must be <= max' }),
+    .object({
+      type: z.literal('PERCENT'),
+      basisPoints: basisPoints.min(1, 'النسبة يجب أن تكون أكبر من صفر'),
+      base: z.enum(['ITEMS', 'TOTAL']).default('ITEMS'),
+      min: halalas.default(0),
+      max: halalas.nullable().default(null),
+    })
+    .refine((v) => v.max === null || v.min <= v.max, {
+      message: 'الحد الأدنى يجب ألا يتجاوز الحد الأعلى',
+      path: ['max'],
+    }),
 ]);
-export type OpenFeeConfig = z.infer<typeof openFeeConfigSchema>;
+export type OpenFeeConfig = z.output<typeof openFeeConfigSchema>;
 
 export const saleConfirmationSchema = z.object({
   /** بعد كم ساعة من كشف العرض نسأل الطرفين: هل تم البيع؟ */
@@ -56,9 +71,9 @@ export const platformSettingsSchema = z.object({
 });
 export type PlatformSettings = z.infer<typeof platformSettingsSchema>;
 
-/** القيم الافتراضية: رسوم فتح العرض 15 ر.س معتمدة من المالك، والمدد قابلة للضبط */
+/** القيم الافتراضية: رسوم فتح العرض 15% من سعر القطع (قرار المالك)، وكل شيء قابل للتعديل من الإدارة */
 export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
-  openFee: { type: 'FIXED', amount: 1_500 },
+  openFee: { type: 'PERCENT', basisPoints: 1_500, base: 'ITEMS', min: 0, max: null },
   saleConfirmation: { askAfterHours: 24, noReplyDays: 7, noReplyDefault: 'COMPLETED' },
   rfqOpenHours: 72,
   minOfferValidityToPayMinutes: 30,

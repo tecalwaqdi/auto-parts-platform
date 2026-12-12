@@ -139,11 +139,45 @@ describe('pricing', () => {
     ).toThrow(PricingError);
   });
   it('computes open fee fixed and percent with min/max', () => {
-    expect(computeOpenFee({ type: 'FIXED', amount: 1_500 }, 999_999)).toBe(1_500);
-    const pct = { type: 'PERCENT', basisPoints: 300, min: 1_000, max: 5_000 } as const;
-    expect(computeOpenFee(pct, 10_000)).toBe(1_000);
-    expect(computeOpenFee(pct, 100_000)).toBe(3_000);
-    expect(computeOpenFee(pct, 1_000_000)).toBe(5_000);
+    const offer = (itemsTotal: number, delivery = 0) => ({
+      itemsTotal,
+      total: itemsTotal + delivery,
+    });
+    expect(computeOpenFee({ type: 'FIXED', amount: 1_500 }, offer(999_999))).toBe(1_500);
+    const pct = {
+      type: 'PERCENT',
+      basisPoints: 300,
+      base: 'ITEMS',
+      min: 1_000,
+      max: 5_000,
+    } as const;
+    expect(computeOpenFee(pct, offer(10_000))).toBe(1_000);
+    expect(computeOpenFee(pct, offer(100_000))).toBe(3_000);
+    expect(computeOpenFee(pct, offer(1_000_000))).toBe(5_000);
+  });
+  it('defaults to 15% of the parts price, excluding delivery', () => {
+    // مثال المواصفات: قطع 645 ر.س + توصيل 25 ر.س → 15% من 645 = 96.75 ر.س
+    const fee = computeOpenFee(DEFAULT_PLATFORM_SETTINGS.openFee, {
+      itemsTotal: 64_500,
+      total: 67_000,
+    });
+    expect(fee).toBe(9_675);
+    const onTotal = { ...DEFAULT_PLATFORM_SETTINGS.openFee, base: 'TOTAL' } as const;
+    expect(computeOpenFee(onTotal, { itemsTotal: 64_500, total: 67_000 })).toBe(10_050);
+  });
+  it('validates open fee settings', () => {
+    const parse = (v: unknown) => platformSettingsSchema.shape.openFee.safeParse(v);
+    expect(parse({ type: 'PERCENT', basisPoints: 1_500 }).data).toEqual({
+      type: 'PERCENT',
+      basisPoints: 1_500,
+      base: 'ITEMS',
+      min: 0,
+      max: null,
+    });
+    expect(parse({ type: 'PERCENT', basisPoints: 0 }).success).toBe(false);
+    expect(parse({ type: 'PERCENT', basisPoints: 10_001 }).success).toBe(false);
+    expect(parse({ type: 'PERCENT', basisPoints: 100, min: 500, max: 100 }).success).toBe(false);
+    expect(parse({ type: 'FIXED', amount: 0 }).success).toBe(false);
   });
 });
 

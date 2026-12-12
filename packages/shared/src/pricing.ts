@@ -48,13 +48,20 @@ export function computeOfferTotals(lines: OfferLineInput[], deliveryFee: Halalas
   return { lines: computed, itemsTotal, deliveryFee, total: itemsTotal + deliveryFee };
 }
 
-/** رسوم فتح العرض التي يدفعها العميل */
-export function computeOpenFee(config: OpenFeeConfig, offerTotal: Halalas): Halalas {
-  assertHalalas(offerTotal, 'offerTotal');
+/** رسوم فتح العرض التي يدفعها العميل، محسوبة من العرض حسب إعداد الإدارة */
+export function computeOpenFee(
+  config: OpenFeeConfig,
+  offer: { itemsTotal: Halalas; total: Halalas },
+): Halalas {
+  assertHalalas(offer.itemsTotal, 'itemsTotal');
+  assertHalalas(offer.total, 'total');
   switch (config.type) {
     case 'FIXED':
       return config.amount;
-    case 'PERCENT':
-      return clamp(applyBasisPoints(offerTotal, config.basisPoints), config.min, config.max);
+    case 'PERCENT': {
+      const base = config.base === 'TOTAL' ? offer.total : offer.itemsTotal;
+      const fee = Math.max(applyBasisPoints(base, config.basisPoints), config.min);
+      return config.max === null ? fee : clamp(fee, config.min, config.max);
+    }
   }
 }

@@ -280,7 +280,7 @@ export class RfqsService {
         expired: o.validUntil <= now,
         note: o.note,
         lines: o.lines,
-        openFee: computeOpenFee(settings.openFee, o.total),
+        openFee: computeOpenFee(settings.openFee, o),
       })),
       supplier: supplier
         ? {

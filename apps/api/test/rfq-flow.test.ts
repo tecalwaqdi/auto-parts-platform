@@ -291,7 +291,8 @@ describe('full journey: request → offers → pay → unlock → confirm sale',
       .post(`/api/v1/rfqs/${rfqId}/checkout`)
       .set(auth(customer))
       .expect(200);
-    expect(checkout.body.amount).toBe(1_500);
+    // الافتراضي 15% من سعر القطع (645 ر.س) دون التوصيل
+    expect(checkout.body.amount).toBe(9_675);
     const paymentId = checkout.body.paymentId as string;
 
     // صفحة "تم الدفع" وحدها لا تكشف شيئًا: البوابة ما زالت PENDING
@@ -517,6 +518,21 @@ describe('settings and audit', () => {
       })
       .expect(200);
     expect(ok.body.openFee.amount).toBe(2_000);
+    const pct = await ctx.http
+      .put('/api/v1/admin/settings')
+      .set(auth(adminToken))
+      .send({
+        settings: { openFee: { type: 'PERCENT', basisPoints: 1_000, base: 'TOTAL' } },
+        reason: 'العودة للنسبة',
+      })
+      .expect(200);
+    expect(pct.body.openFee).toEqual({
+      type: 'PERCENT',
+      basisPoints: 1_000,
+      base: 'TOTAL',
+      min: 0,
+      max: null,
+    });
 
     const log = await ctx.db.auditLog.findFirstOrThrow({ where: { action: 'SETTINGS_UPDATED' } });
     await expect(ctx.db.auditLog.delete({ where: { id: log.id } })).rejects.toThrow();

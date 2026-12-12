@@ -473,3 +473,17 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([createdAt])
 }
+
+/// إعدادات مزود خارجي تديرها الإدارة. الأسرار مشفرة (AES-256-GCM) بمفتاح من متغيرات البيئة.
+model IntegrationConfig {
+  provider    String   @id
+  enabled     Boolean  @default(false)
+  config      Json     @default("{}")
+  /// JSON مشفّر للحقول السرية: iv.tag.ciphertext (base64url)
+  secretsEnc  String?
+  /// آخر 4 أحرف من كل سر، لعرضها مخفية في الواجهة
+  secretHints Json     @default("{}")
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+}

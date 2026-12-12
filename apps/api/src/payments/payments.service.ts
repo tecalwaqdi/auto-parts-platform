@@ -46,7 +46,7 @@ export class PaymentsService {
       throw Errors.conflict('OFFER_EXPIRING', 'صلاحية هذا العرض انتهت أو على وشك الانتهاء');
     }
 
-    const amount = computeOpenFee(settings.openFee, offer.total);
+    const amount = computeOpenFee(settings.openFee, offer);
     const payment = await this.prisma.client.payment.create({
       data: {
         rfqId,
