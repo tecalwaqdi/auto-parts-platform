@@ -1,0 +1,316 @@
+{
+  "version": "7.3",
+  "data_api_version": "3.0",
+  "routing_model": {
+    "SUMMARY": ["DECLINE", "ITEM", "NOTICE"],
+    "DECLINE": ["NOTICE"],
+    "ITEM": ["TERMS", "NOTICE"],
+    "TERMS": ["REVIEW", "ITEM", "NOTICE"],
+    "REVIEW": ["NOTICE", "ITEM"],
+    "NOTICE": []
+  },
+  "screens": [
+    {
+      "id": "SUMMARY",
+      "title": "قدّم عرضك",
+      "data": {
+        "title": { "type": "string", "__example__": "طلب R-24060" },
+        "summary": {
+          "type": "string",
+          "__example__": "المدينة: الرياض\nالسيارة: تويوتا هايلكس 2018\nالأصناف (2):\n1. فحمات أمامي (الفرامل) ×1\n2. قرص فرامل (الفرامل) ×2"
+        },
+        "privacy": {
+          "type": "string",
+          "__example__": "بيانات العميل تظهر لك بعد أن يختار عرضك ويسدد رسوم المنصة."
+        }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          { "type": "TextHeading", "text": "${data.title}" },
+          { "type": "TextBody", "text": "${data.summary}" },
+          { "type": "TextCaption", "text": "${data.privacy}" },
+          {
+            "type": "RadioButtonsGroup",
+            "name": "available",
+            "label": "هل القطع متوفرة لديك؟",
+            "required": true,
+            "init-value": "yes",
+            "data-source": [
+              { "id": "yes", "title": "متوفرة (كلها أو بعضها)" },
+              { "id": "no", "title": "غير متوفرة" }
+            ]
+          },
+          {
+            "type": "Footer",
+            "label": "التالي",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": { "action": "summary", "available": "${form.available}" }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "DECLINE",
+      "title": "اعتذار عن الطلب",
+      "data": {
+        "code": { "type": "string", "__example__": "R-24060" }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          { "type": "TextBody", "text": "سنُبلغ المنصة بأنك لا تستطيع تلبية هذا الطلب." },
+          {
+            "type": "Dropdown",
+            "name": "reason",
+            "label": "السبب",
+            "required": true,
+            "init-value": "غير متوفر",
+            "data-source": [
+              { "id": "غير متوفر", "title": "القطع غير متوفرة" },
+              { "id": "خارج تخصصي", "title": "خارج تخصصي" },
+              { "id": "لا أستطيع الآن", "title": "لا أستطيع الرد الآن" }
+            ]
+          },
+          {
+            "type": "Footer",
+            "label": "تأكيد الاعتذار",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": { "action": "decline", "reason": "${form.reason}" }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "ITEM",
+      "title": "تسعير الأصناف",
+      "data": {
+        "index": { "type": "number", "__example__": 0 },
+        "heading": { "type": "string", "__example__": "الصنف 1 من 2" },
+        "subheading": {
+          "type": "string",
+          "__example__": "فحمات أمامي (الفرامل) — الكمية المطلوبة: 1"
+        },
+        "init_condition": { "type": "string", "__example__": "ORIGINAL" },
+        "init_qty": { "type": "string", "__example__": "1" },
+        "init_price": { "type": "string", "__example__": "" },
+        "init_note": { "type": "string", "__example__": "" },
+        "draft": { "type": "string", "__example__": "{\"lines\":[]}" },
+        "error_message": { "type": "string", "__example__": "" }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          { "type": "TextHeading", "text": "${data.heading}" },
+          { "type": "TextCaption", "text": "${data.subheading}" },
+          {
+            "type": "RadioButtonsGroup",
+            "name": "condition",
+            "label": "نوع القطعة",
+            "required": true,
+            "init-value": "${data.init_condition}",
+            "data-source": [
+              { "id": "ORIGINAL", "title": "أصلي" },
+              { "id": "AFTERMARKET", "title": "بديل" },
+              { "id": "USED", "title": "مستعمل" },
+              { "id": "NONE", "title": "هذا الصنف غير متوفر" }
+            ]
+          },
+          {
+            "type": "TextInput",
+            "name": "qty",
+            "label": "الكمية المتوفرة",
+            "input-type": "number",
+            "required": false,
+            "init-value": "${data.init_qty}"
+          },
+          {
+            "type": "TextInput",
+            "name": "price",
+            "label": "سعر الوحدة شامل الضريبة (ر.س)",
+            "input-type": "text",
+            "required": false,
+            "helper-text": "مثال: 285 أو 285.50",
+            "init-value": "${data.init_price}"
+          },
+          {
+            "type": "TextInput",
+            "name": "note",
+            "label": "ملاحظة (اختياري)",
+            "input-type": "text",
+            "required": false,
+            "helper-text": "مثال: بلد الصنع. أرقام التواصل تُحذف تلقائيًا",
+            "init-value": "${data.init_note}"
+          },
+          {
+            "type": "Footer",
+            "label": "التالي",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": {
+                "action": "item",
+                "index": "${data.index}",
+                "draft": "${data.draft}",
+                "condition": "${form.condition}",
+                "qty": "${form.qty}",
+                "price": "${form.price}",
+                "note": "${form.note}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "TERMS",
+      "title": "شروط العرض",
+      "data": {
+        "draft": { "type": "string", "__example__": "{\"lines\":[]}" },
+        "error_message": { "type": "string", "__example__": "" }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          {
+            "type": "RadioButtonsGroup",
+            "name": "delivery",
+            "label": "هل يتوفر توصيل؟",
+            "required": true,
+            "init-value": "no",
+            "data-source": [
+              { "id": "yes", "title": "نعم" },
+              { "id": "no", "title": "لا، الاستلام من المحل" }
+            ]
+          },
+          {
+            "type": "TextInput",
+            "name": "delivery_fee",
+            "label": "تكلفة التوصيل (ر.س)",
+            "input-type": "text",
+            "required": false,
+            "helper-text": "اتركه فارغًا إن لم يتوفر توصيل أو كان مجانيًا"
+          },
+          {
+            "type": "TextInput",
+            "name": "delivery_days",
+            "label": "مدة التوصيل/التجهيز (أيام)",
+            "input-type": "number",
+            "required": false
+          },
+          {
+            "type": "Dropdown",
+            "name": "warranty",
+            "label": "الضمان",
+            "required": true,
+            "init-value": "0",
+            "data-source": [
+              { "id": "0", "title": "بدون ضمان" },
+              { "id": "1", "title": "شهر" },
+              { "id": "3", "title": "3 أشهر" },
+              { "id": "6", "title": "6 أشهر" },
+              { "id": "12", "title": "سنة" }
+            ]
+          },
+          {
+            "type": "RadioButtonsGroup",
+            "name": "vat",
+            "label": "الحالة الضريبية",
+            "required": true,
+            "init-value": "yes",
+            "data-source": [
+              { "id": "yes", "title": "مسجل في ضريبة القيمة المضافة" },
+              { "id": "no", "title": "غير مسجل" }
+            ]
+          },
+          {
+            "type": "Dropdown",
+            "name": "validity",
+            "label": "صلاحية العرض",
+            "required": true,
+            "init-value": "48",
+            "data-source": [
+              { "id": "24", "title": "24 ساعة" },
+              { "id": "48", "title": "48 ساعة" },
+              { "id": "72", "title": "72 ساعة" }
+            ]
+          },
+          {
+            "type": "Footer",
+            "label": "مراجعة العرض",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": {
+                "action": "terms",
+                "draft": "${data.draft}",
+                "delivery": "${form.delivery}",
+                "delivery_fee": "${form.delivery_fee}",
+                "delivery_days": "${form.delivery_days}",
+                "warranty": "${form.warranty}",
+                "vat": "${form.vat}",
+                "validity": "${form.validity}"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "REVIEW",
+      "title": "ملخص العرض",
+      "data": {
+        "lines_text": {
+          "type": "string",
+          "__example__": "فحمات أمامي (أصلي) ×1: 285.00 ر.س\nقرص فرامل (بديل) ×2: 360.00 ر.س"
+        },
+        "terms_text": {
+          "type": "string",
+          "__example__": "التوصيل: 25.00 ر.س خلال 1 يوم\nالضمان: 3 شهر"
+        },
+        "total_text": { "type": "string", "__example__": "الإجمالي شامل الضريبة: 670.00 ر.س" },
+        "draft": { "type": "string", "__example__": "{\"lines\":[]}" },
+        "terms": { "type": "string", "__example__": "{}" },
+        "error_message": { "type": "string", "__example__": "" }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          { "type": "TextCaption", "text": "محسوب من المنصة — راجعه قبل الإرسال" },
+          { "type": "TextBody", "text": "${data.lines_text}" },
+          { "type": "TextBody", "text": "${data.terms_text}" },
+          { "type": "TextSubheading", "text": "${data.total_text}" },
+          {
+            "type": "Footer",
+            "label": "إرسال العرض",
+            "on-click-action": {
+              "name": "data_exchange",
+              "payload": { "action": "confirm", "draft": "${data.draft}", "terms": "${data.terms}" }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "NOTICE",
+      "title": "تنبيه",
+      "terminal": true,
+      "data": {
+        "message": { "type": "string", "__example__": "هذا الطلب لم يعد متاحًا." }
+      },
+      "layout": {
+        "type": "SingleColumnLayout",
+        "children": [
+          { "type": "TextBody", "text": "${data.message}" },
+          {
+            "type": "Footer",
+            "label": "إغلاق",
+            "on-click-action": { "name": "complete", "payload": {} }
+          }
+        ]
+      }
+    }
+  ]
+}

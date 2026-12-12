@@ -8,6 +8,7 @@ import { createApp } from '../src/bootstrap.js';
 import { loadEnv, type Env } from '../src/config/env.js';
 import { MaintenanceService } from '../src/jobs/maintenance.service.js';
 import { MockPaymentProvider, PAYMENT_PROVIDER } from '../src/payments/payment.provider.js';
+import { MockWhatsAppTransport } from '../src/whatsapp/whatsapp.transport.js';
 
 export const TEST_DB =
   process.env.TEST_DATABASE_URL ?? 'postgresql://app:app@localhost:5432/autoparts_test';
@@ -30,16 +31,18 @@ export interface TestContext {
   otp: ConsoleOtpSender;
   payments: MockPaymentProvider;
   maintenance: MaintenanceService;
+  whatsapp: MockWhatsAppTransport;
   env: Env;
 }
 
-export async function startApp(): Promise<TestContext> {
+export async function startApp(extraEnv: Record<string, string> = {}): Promise<TestContext> {
   migrateTestDb();
   const env = loadEnv({
     NODE_ENV: 'test',
     DATABASE_URL: TEST_DB,
     JWT_SECRET: 'test-secret-test-secret-test-secret-123',
     PAYMENT_WEBHOOK_SECRET: 'test-webhook-secret-123',
+    ...extraEnv,
   });
   const app = await createApp(env);
   await app.init();
@@ -50,6 +53,7 @@ export async function startApp(): Promise<TestContext> {
     otp: app.get(OTP_SENDER),
     payments: app.get(PAYMENT_PROVIDER),
     maintenance: app.get(MaintenanceService),
+    whatsapp: app.get(MockWhatsAppTransport),
     env,
   };
 }

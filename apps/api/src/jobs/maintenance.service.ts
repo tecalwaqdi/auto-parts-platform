@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import { Logger } from '@nestjs/common';
+import { NotificationsService } from '../notifications/notifications.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { WhatsAppOutbox } from '../whatsapp/outbox.service.js';
 import { SalesService } from '../sales/sales.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 
@@ -8,6 +11,9 @@ export interface SweepResult {
   releasedSelections: number;
   expiredOffers: number;
   resolvedSales: number;
+  offerReminders: number;
+  saleQuestions: number;
+  messagesRetried: number;
 }
 
 /**
@@ -20,7 +26,11 @@ export class MaintenanceService {
     private readonly prisma: PrismaService,
     private readonly settings: SettingsService,
     private readonly sales: SalesService,
+    private readonly notifications: NotificationsService,
+    private readonly outbox: WhatsAppOutbox,
   ) {}
+
+  private readonly logger = new Logger('Maintenance');
 
   async sweep(now = new Date()): Promise<SweepResult> {
     const db = this.prisma.client;
@@ -69,11 +79,81 @@ export class MaintenanceService {
     // 4) قاعدة عدم الرد في تأكيد البيع
     const resolvedSales = await this.sales.sweepDue(now);
 
+    // 5) تذكير الموردين الذين لم يردوا (مرة واحدة لكل مورد وطلب)
+    const offerReminders = await this.sendOfferReminders(now, settings.supplierReminderAfterHours);
+
+    // 6) سؤال «هل تمت عملية البيع؟» عند حلول موعده
+    const saleQuestions = await this.sendSaleQuestions(now);
+
+    // 7) إعادة محاولة رسائل واتساب التي فشل إرسالها
+    const messagesRetried = await this.outbox.retryDue(now);
+
     return {
       expiredRfqs: expiredRfqs.count,
       releasedSelections,
       expiredOffers: expiredOffers.count,
       resolvedSales,
+      offerReminders,
+      saleQuestions,
+      messagesRetried,
     };
+  }
+
+  private async sendOfferReminders(now: Date, afterHours: number): Promise<number> {
+    const db = this.prisma.client;
+    const due = await db.rfqDispatch.findMany({
+      where: {
+        remindedAt: null,
+        declinedAt: null,
+        sentAt: { lte: new Date(now.getTime() - afterHours * 3_600_000) },
+        supplier: { status: 'ACTIVE' },
+        rfq: { status: { in: ['OPEN', 'OFFERS_RECEIVED'] }, expiresAt: { gt: now } },
+      },
+      select: { id: true, rfqId: true, supplierId: true },
+      take: 200,
+    });
+    let sent = 0;
+    for (const d of due) {
+      // من قدّم عرضه لا يحتاج تذكيرًا؛ نعلّمه حتى لا يُفحص مرة أخرى
+      const hasOffer = await db.offer.count({
+        where: { rfqId: d.rfqId, supplierId: d.supplierId },
+      });
+      const claimed = await db.rfqDispatch.updateMany({
+        where: { id: d.id, remindedAt: null },
+        data: { remindedAt: now },
+      });
+      if (claimed.count !== 1 || hasOffer > 0) continue;
+      try {
+        await this.notifications.offerReminder(d.rfqId, d.supplierId);
+        sent++;
+      } catch (err) {
+        this.logger.error(`offer reminder ${d.id} failed: ${(err as Error).message}`);
+      }
+    }
+    return sent;
+  }
+
+  private async sendSaleQuestions(now: Date): Promise<number> {
+    const db = this.prisma.client;
+    const due = await db.saleConfirmation.findMany({
+      where: { notifiedAt: null, resolvedAt: null, askAt: { lte: now } },
+      select: { id: true, rfqId: true },
+      take: 200,
+    });
+    let sent = 0;
+    for (const sc of due) {
+      const claimed = await db.saleConfirmation.updateMany({
+        where: { id: sc.id, notifiedAt: null },
+        data: { notifiedAt: now },
+      });
+      if (claimed.count !== 1) continue;
+      try {
+        await this.notifications.saleQuestion(sc.rfqId, now);
+        sent++;
+      } catch (err) {
+        this.logger.error(`sale question ${sc.rfqId} failed: ${(err as Error).message}`);
+      }
+    }
+    return sent;
   }
 }

@@ -1,3 +1,5 @@
+import { normalizeDigits } from './redaction.js';
+
 /**
  * كل المبالغ في المنصة تُخزّن بالهللات (عدد صحيح) لتجنّب أخطاء الكسور العشرية.
  * 1 ريال = 100 هللة.
@@ -14,6 +16,20 @@ export function assertHalalas(value: number, label = 'amount'): asserts value is
 export function sarToHalalas(sar: number): Halalas {
   if (!Number.isFinite(sar) || sar < 0) throw new RangeError('SAR amount must be >= 0');
   return Math.round(sar * 100);
+}
+
+/**
+ * يحوّل مبلغًا يكتبه المستخدم نصًا (مثل "285" أو "285.5" أو "٢٨٥٫٥٠") إلى هللات.
+ * يعيد null لأي إدخال غير صالح أو بأكثر من خانتين عشريتين.
+ */
+export function parseSarInput(input: string): Halalas | null {
+  const text = normalizeDigits(input)
+    .replace(/[\u066B,،]/g, '.')
+    .replace(/[\s\u066C]/g, '')
+    .replace(/(ر\.?س|ريال|SAR)$/i, '');
+  if (!/^\d{1,9}(?:\.\d{1,2})?$/.test(text)) return null;
+  const [whole, frac = ''] = text.split('.');
+  return Number(whole) * 100 + Number(frac.padEnd(2, '0'));
 }
 
 export function halalasToSar(halalas: Halalas): number {

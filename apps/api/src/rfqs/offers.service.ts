@@ -21,11 +21,13 @@ export class OffersService {
   ) {}
 
   /** الطلبات المفتوحة الموجهة لهذا المورد. لا تتضمن أي بيانات عن العميل. */
-  async inbox(supplierId: string, now = new Date()) {
+  async inbox(supplierId: string, now = new Date(), rfqId?: string) {
     const dispatches = await this.prisma.client.rfqDispatch.findMany({
       where: {
         supplierId,
+        ...(rfqId ? { rfqId } : {}),
         declinedAt: null,
+        supplier: { status: 'ACTIVE' },
         rfq: {
           status: { in: ['OPEN', 'OFFERS_RECEIVED'] },
           expiresAt: { gt: now },
@@ -72,14 +74,22 @@ export class OffersService {
     }));
   }
 
+  /** طلب مفتوح واحد لهذا المورد (لنموذج واتساب والرابط البديل)، أو null إن لم يعد متاحًا */
+  async openRequest(supplierId: string, rfqId: string, now = new Date()) {
+    const [rfq] = await this.inbox(supplierId, now, rfqId);
+    return rfq ?? null;
+  }
+
   async submit(supplierId: string, rfqId: string, input: SubmitOfferInput, now = new Date()) {
     const db = this.prisma.client;
     const dispatch = await db.rfqDispatch.findUnique({
       where: { rfqId_supplierId: { rfqId, supplierId } },
-      include: { rfq: { include: { items: true } } },
+      include: { rfq: { include: { items: true } }, supplier: { select: { status: true } } },
     });
     // فقط الموردون الذين وصلهم الطلب يمكنهم تقديم عرض عليه
     if (!dispatch) throw Errors.notFound('الطلب');
+    // المورد الموقوف لا يقدّم عروضًا حتى من رابط أو نموذج واتساب قديم
+    if (dispatch.supplier.status !== 'ACTIVE') throw Errors.forbidden();
     if (dispatch.declinedAt)
       throw Errors.conflict('ALREADY_DECLINED', 'سبق أن اعتذرت عن هذا الطلب');
     const { rfq } = dispatch;

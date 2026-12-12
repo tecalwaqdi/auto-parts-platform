@@ -321,6 +321,8 @@ model RfqDispatch {
   sentAt        DateTime  @default(now())
   declinedAt    DateTime?
   declineReason String?
+  /// متى أُرسل تذكير تقديم العرض عبر واتساب (مرة واحدة فقط)
+  remindedAt    DateTime?
 
   rfq      Rfq      @relation(fields: [rfqId], references: [id], onDelete: Cascade)
   supplier Supplier @relation(fields: [supplierId], references: [id])
@@ -411,10 +413,13 @@ model SaleConfirmation {
   customerAnswer SaleAnswer?
   supplierAnswer SaleAnswer?
   resolvedAt     DateTime?
+  /// متى أُرسل سؤال «هل تمت عملية البيع؟» للطرفين عبر واتساب
+  notifiedAt     DateTime?
 
   rfq Rfq @relation(fields: [rfqId], references: [id], onDelete: Cascade)
 
   @@index([resolvedAt, askAt])
+  @@index([notifiedAt, askAt])
 }
 
 model Dispute {
@@ -472,6 +477,52 @@ model AuditLog {
 
   @@index([entityType, entityId])
   @@index([createdAt])
+}
+
+// ========== واتساب ==========
+
+enum WhatsAppMessageStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+/// صندوق الرسائل الصادرة (Outbox): كل رسالة تُسجل أولًا ثم تُرسل، وتُعاد محاولتها عند الفشل.
+/// dedupeKey يمنع إرسال الرسالة نفسها مرتين (مثل تذكير الطلب نفسه لنفس المورد).
+model WhatsAppMessage {
+  id            String                @id @default(cuid())
+  dedupeKey     String                @unique
+  toPhone       String
+  /// اسم القالب، أو "text" للرد النصي داخل نافذة 24 ساعة
+  template      String
+  /// جسم الرسالة كما يُرسل إلى Cloud API (بدون حقل to)
+  body          Json
+  status        WhatsAppMessageStatus @default(QUEUED)
+  wamid         String?               @unique
+  attempts      Int                   @default(0)
+  nextAttemptAt DateTime              @default(now())
+  lastError     String?
+  rfqId         String?
+  createdAt     DateTime              @default(now())
+  sentAt        DateTime?
+  deliveredAt   DateTime?
+  readAt        DateTime?
+  updatedAt     DateTime              @updatedAt
+
+  @@index([status, nextAttemptAt])
+  @@index([rfqId])
+}
+
+/// أحداث Webhook الواردة من Meta، تُحفظ لمنع معالجة الحدث نفسه مرتين
+model WhatsAppInboundEvent {
+  id        String   @id @default(cuid())
+  eventKey  String   @unique
+  kind      String
+  fromPhone String?
+  payload   Json
+  createdAt DateTime @default(now())
 }
 
 /// إعدادات مزود خارجي تديرها الإدارة. الأسرار مشفرة (AES-256-GCM) بمفتاح من متغيرات البيئة.

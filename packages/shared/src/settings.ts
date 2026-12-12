@@ -68,6 +68,12 @@ export const platformSettingsSchema = z.object({
     .max(24 * 60),
   /** أقصى عدد قطع في الطلب الواحد */
   maxItemsPerRfq: z.number().int().min(1).max(50),
+  /** بعد كم ساعة من وصول الطلب نذكّر المورد الذي لم يرد عبر واتساب (مرة واحدة) */
+  supplierReminderAfterHours: z
+    .number()
+    .int()
+    .min(1)
+    .max(24 * 7),
 });
 export type PlatformSettings = z.infer<typeof platformSettingsSchema>;
 
@@ -79,4 +85,5 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
   minOfferValidityToPayMinutes: 30,
   selectionHoldMinutes: 30,
   maxItemsPerRfq: 10,
+  supplierReminderAfterHours: 6,
 };
