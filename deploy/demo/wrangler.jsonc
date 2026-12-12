@@ -1,0 +1,8 @@
+{
+  // نسخة العرض التجريبية: ابنِ الواجهة بـ NEXT_PUBLIC_DEMO=1، ثم node build.mjs، ثم wrangler deploy
+  "name": "qitaa-demo",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+}
