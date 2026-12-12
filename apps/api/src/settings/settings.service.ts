@@ -30,7 +30,7 @@ export class SettingsService {
     return platformSettingsSchema.parse(merged);
   }
 
-  /** تحديث جزئي. تغيير الرسوم والعمولات عملية حساسة تتطلب سببًا وتُسجل في سجل التدقيق. */
+  /** تحديث جزئي. تغيير الرسوم عملية حساسة تتطلب سببًا وتُسجل في سجل التدقيق. */
   async update(
     patch: Partial<PlatformSettings>,
     actorId: string,

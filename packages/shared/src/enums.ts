@@ -39,15 +39,6 @@ export const PaymentStatus = {
 } as const;
 export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus];
 
-/** العمولة: مستحقة مبدئيًا بعد دفع العميل، مؤكدة بعد تأكيد البيع، ملغاة إن لم يتم البيع */
-export const CommissionStatus = {
-  PROVISIONAL: 'PROVISIONAL',
-  CONFIRMED: 'CONFIRMED',
-  VOIDED: 'VOIDED',
-  PAID: 'PAID',
-} as const;
-export type CommissionStatus = (typeof CommissionStatus)[keyof typeof CommissionStatus];
-
 export const SupplierStatus = {
   ACTIVE: 'ACTIVE',
   SUSPENDED: 'SUSPENDED',

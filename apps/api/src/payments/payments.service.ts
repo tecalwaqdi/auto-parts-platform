@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { computeCommission, computeOpenFee, formatOfferCode } from '@app/shared';
+import { computeOpenFee, formatOfferCode } from '@app/shared';
 import { AuditService } from '../audit/audit.service.js';
 import { Errors } from '../common/errors.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
@@ -46,7 +46,7 @@ export class PaymentsService {
       throw Errors.conflict('OFFER_EXPIRING', 'صلاحية هذا العرض انتهت أو على وشك الانتهاء');
     }
 
-    const amount = computeOpenFee(settings.openFee, offer.total);
+    const amount = computeOpenFee(settings.openFee, offer);
     const payment = await this.prisma.client.payment.create({
       data: {
         rfqId,
@@ -148,15 +148,6 @@ export class PaymentsService {
           status: { in: ['SUBMITTED', 'SELECTED'] },
         },
         data: { status: 'REJECTED' },
-      });
-      await tx.commission.create({
-        data: {
-          offerId: offer.id,
-          supplierId: offer.supplierId,
-          saleAmount: offer.itemsTotal,
-          amount: computeCommission(settings.commission, offer.itemsTotal),
-          status: 'PROVISIONAL',
-        },
       });
       const askAt = new Date(now.getTime() + settings.saleConfirmation.askAfterHours * 3_600_000);
       await tx.saleConfirmation.create({

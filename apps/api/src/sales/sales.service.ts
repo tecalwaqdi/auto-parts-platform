@@ -109,18 +109,10 @@ export class SalesService {
     outcome: 'COMPLETED' | 'NOT_SOLD',
     now: Date,
   ): Promise<void> {
-    const rfq = await tx.rfq.findUniqueOrThrow({ where: { id: rfqId } });
-    const moved = await tx.rfq.updateMany({
+    // لا عمولة على المورد: النتيجة تُسجل حالة الطلب فقط (للتقارير والتقييم وأهلية الاسترداد)
+    await tx.rfq.updateMany({
       where: { id: rfqId, status: { in: ['PAID', 'DISPUTED'] } },
-      data: { status: outcome },
-    });
-    if (moved.count !== 1 || !rfq.selectedOfferId) return;
-    await tx.commission.updateMany({
-      where: { offerId: rfq.selectedOfferId, status: 'PROVISIONAL' },
-      data:
-        outcome === 'COMPLETED'
-          ? { status: 'CONFIRMED', confirmedAt: now }
-          : { status: 'VOIDED', voidedAt: now },
+      data: { status: outcome, updatedAt: now },
     });
   }
 

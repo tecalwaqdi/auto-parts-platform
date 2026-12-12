@@ -20,7 +20,7 @@ export class SettingsController {
     return this.settings.get();
   }
 
-  /** الرسوم والعمولات: مدير النظام فقط (القسم 3) */
+  /** رسوم فتح العرض وكل إعدادات المنصة: مدير النظام فقط (القسم 3) */
   @Roles('SYSTEM_ADMIN')
   @Put()
   update(

@@ -9,3 +9,4 @@ export * from './pricing.js';
 export * from './routing.js';
 export * from './sale-confirmation.js';
 export * from './schemas.js';
+export * from './integrations.js';

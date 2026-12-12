@@ -1,5 +1,5 @@
 import { applyBasisPoints, assertHalalas, clamp, type Halalas } from './money.js';
-import type { CommissionConfig, OpenFeeConfig } from './settings.js';
+import type { OpenFeeConfig } from './settings.js';
 
 export interface OfferLineInput {
   /** الكمية المتوفرة لدى المورد */
@@ -48,30 +48,20 @@ export function computeOfferTotals(lines: OfferLineInput[], deliveryFee: Halalas
   return { lines: computed, itemsTotal, deliveryFee, total: itemsTotal + deliveryFee };
 }
 
-/** رسوم فتح العرض التي يدفعها العميل */
-export function computeOpenFee(config: OpenFeeConfig, offerTotal: Halalas): Halalas {
-  assertHalalas(offerTotal, 'offerTotal');
+/** رسوم فتح العرض التي يدفعها العميل، محسوبة من العرض حسب إعداد الإدارة */
+export function computeOpenFee(
+  config: OpenFeeConfig,
+  offer: { itemsTotal: Halalas; total: Halalas },
+): Halalas {
+  assertHalalas(offer.itemsTotal, 'itemsTotal');
+  assertHalalas(offer.total, 'total');
   switch (config.type) {
     case 'FIXED':
       return config.amount;
-    case 'PERCENT':
-      return clamp(applyBasisPoints(offerTotal, config.basisPoints), config.min, config.max);
-  }
-}
-
-/** عمولة المورد على قيمة البيع (إجمالي القطع بدون التوصيل) */
-export function computeCommission(config: CommissionConfig, saleAmount: Halalas): Halalas {
-  assertHalalas(saleAmount, 'saleAmount');
-  switch (config.type) {
-    case 'FIXED':
-      return config.amount;
-    case 'PERCENT':
-      return applyBasisPoints(saleAmount, config.basisPoints);
-    case 'TIERED': {
-      const tier =
-        config.tiers.find((t) => t.upTo === null || saleAmount <= t.upTo) ??
-        config.tiers[config.tiers.length - 1]!;
-      return applyBasisPoints(saleAmount, tier.basisPoints);
+    case 'PERCENT': {
+      const base = config.base === 'TOTAL' ? offer.total : offer.itemsTotal;
+      const fee = Math.max(applyBasisPoints(base, config.basisPoints), config.min);
+      return config.max === null ? fee : clamp(fee, config.min, config.max);
     }
   }
 }

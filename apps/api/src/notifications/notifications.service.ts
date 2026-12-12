@@ -23,8 +23,4 @@ export class NotificationsService {
   async offerUnlocked(rfqId: string, supplierId: string): Promise<void> {
     this.logger.log(`offer unlocked on RFQ ${rfqId}, notify supplier ${supplierId}`);
   }
-
-  async creditNearLimit(supplierId: string): Promise<void> {
-    this.logger.warn(`supplier ${supplierId} is near the credit limit`);
-  }
 }

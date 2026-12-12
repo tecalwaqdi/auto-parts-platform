@@ -183,9 +183,8 @@ describe('RFQ routing', () => {
     expect(wrongPart.body.code).toBe('INVALID_PART');
   });
 
-  it('skips suppliers over the credit limit', async () => {
+  it('keeps routing to suppliers with past sales (no debt ceiling)', async () => {
     const supplierId = await addSupplier(SUPPLIER_A, 'محل الأمانة', fx.riyadh);
-    await ctx.db.supplier.update({ where: { id: supplierId }, data: { creditLimitCount: 1 } });
     const rfq = await ctx.db.rfq.create({
       data: {
         customerId: (await ctx.db.user.findFirstOrThrow({ where: { role: 'SYSTEM_ADMIN' } })).id,
@@ -196,7 +195,7 @@ describe('RFQ routing', () => {
         expiresAt: new Date(Date.now() + 3_600_000),
       },
     });
-    const offer = await ctx.db.offer.create({
+    await ctx.db.offer.create({
       data: {
         rfqId: rfq.id,
         supplierId,
@@ -206,15 +205,13 @@ describe('RFQ routing', () => {
         total: 1_000,
         vatRegistered: false,
         validUntil: new Date(Date.now() + 3_600_000),
+        status: 'UNLOCKED',
       },
-    });
-    await ctx.db.commission.create({
-      data: { offerId: offer.id, supplierId, saleAmount: 1_000, amount: 50 },
     });
 
     const customer = await loginWithOtp(ctx, CUSTOMER);
     const res = await createRfq(customer);
-    expect(res.body.dispatchedTo).toBe(0);
+    expect(res.body.dispatchedTo).toBe(1);
   });
 });
 
@@ -294,7 +291,8 @@ describe('full journey: request → offers → pay → unlock → confirm sale',
       .post(`/api/v1/rfqs/${rfqId}/checkout`)
       .set(auth(customer))
       .expect(200);
-    expect(checkout.body.amount).toBe(2_500);
+    // الافتراضي 15% من سعر القطع (645 ر.س) دون التوصيل
+    expect(checkout.body.amount).toBe(9_675);
     const paymentId = checkout.body.paymentId as string;
 
     // صفحة "تم الدفع" وحدها لا تكشف شيئًا: البوابة ما زالت PENDING
@@ -333,7 +331,8 @@ describe('full journey: request → offers → pay → unlock → confirm sale',
       .send(body)
       .expect(200);
     expect(second.body.result).toBe('ALREADY_PROCESSED');
-    expect(await ctx.db.commission.count()).toBe(1);
+    expect(await ctx.db.saleConfirmation.count()).toBe(1);
+    expect(await ctx.db.payment.count({ where: { status: 'SUCCEEDED' } })).toBe(1);
 
     const unlocked = await ctx.http.get(`/api/v1/rfqs/${rfqId}`).set(auth(customer)).expect(200);
     expect(unlocked.body.status).toBe('PAID');
@@ -345,9 +344,6 @@ describe('full journey: request → offers → pay → unlock → confirm sale',
     });
     // العرض الآخر رُفض ولم يعد ظاهرًا
     expect(unlocked.body.offers).toHaveLength(1);
-
-    const commission = await ctx.db.commission.findFirstOrThrow();
-    expect(commission).toMatchObject({ status: 'PROVISIONAL', saleAmount: 64_500, amount: 3_225 });
 
     // المورد B لا يستطيع الإجابة عن بيع ليس له
     await ctx.http
@@ -375,7 +371,6 @@ describe('full journey: request → offers → pay → unlock → confirm sale',
 
     const finalRfq = await ctx.db.rfq.findUniqueOrThrow({ where: { id: rfqId } });
     expect(finalRfq.status).toBe('COMPLETED');
-    expect((await ctx.db.commission.findFirstOrThrow()).status).toBe('CONFIRMED');
     expect(await ctx.db.auditLog.count({ where: { action: 'OFFER_UNLOCKED' } })).toBe(1);
   });
 
@@ -419,7 +414,6 @@ describe('full journey: request → offers → pay → unlock → confirm sale',
       .send({ outcome: 'COMPLETED', resolution: 'فاتورة الشراء مرفقة من العميل' })
       .expect(200);
     expect((await ctx.db.rfq.findUniqueOrThrow({ where: { id: rfqId } })).status).toBe('COMPLETED');
-    expect((await ctx.db.commission.findFirstOrThrow()).status).toBe('CONFIRMED');
   });
 });
 
@@ -499,7 +493,7 @@ describe('automation sweeps', () => {
       .send({ result: 'SUCCEEDED' })
       .expect(200);
     expect(res.body.status).toBe('REFUNDED');
-    expect(await ctx.db.commission.count()).toBe(0);
+    expect(await ctx.db.saleConfirmation.count()).toBe(0);
   });
 });
 
@@ -513,17 +507,32 @@ describe('settings and audit', () => {
     await ctx.http
       .put('/api/v1/admin/settings')
       .set(auth(adminToken))
-      .send({ settings: { openFee: { type: 'FIXED', amount: 1_500 } } })
+      .send({ settings: { openFee: { type: 'FIXED', amount: 2_000 } } })
       .expect(400);
     const ok = await ctx.http
       .put('/api/v1/admin/settings')
       .set(auth(adminToken))
       .send({
-        settings: { openFee: { type: 'FIXED', amount: 1_500 } },
+        settings: { openFee: { type: 'FIXED', amount: 2_000 } },
         reason: 'اعتماد رسوم الإطلاق',
       })
       .expect(200);
-    expect(ok.body.openFee.amount).toBe(1_500);
+    expect(ok.body.openFee.amount).toBe(2_000);
+    const pct = await ctx.http
+      .put('/api/v1/admin/settings')
+      .set(auth(adminToken))
+      .send({
+        settings: { openFee: { type: 'PERCENT', basisPoints: 1_000, base: 'TOTAL' } },
+        reason: 'العودة للنسبة',
+      })
+      .expect(200);
+    expect(pct.body.openFee).toEqual({
+      type: 'PERCENT',
+      basisPoints: 1_000,
+      base: 'TOTAL',
+      min: 0,
+      max: null,
+    });
 
     const log = await ctx.db.auditLog.findFirstOrThrow({ where: { action: 'SETTINGS_UPDATED' } });
     await expect(ctx.db.auditLog.delete({ where: { id: log.id } })).rejects.toThrow();

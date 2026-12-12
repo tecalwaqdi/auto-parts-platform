@@ -25,6 +25,14 @@ const envSchema = z
     PAYMENT_PROVIDER: z.enum(['mock']).default('mock'),
     /** سر توقيع إشعارات بوابة الدفع الوهمية (للتطوير) */
     PAYMENT_WEBHOOK_SECRET: z.string().min(16).default('dev-only-webhook-secret-change-me'),
+    /**
+     * مفتاح تشفير أسرار المزودين الخارجيين المحفوظة من لوحة الإدارة: 32 بايت بصيغة base64.
+     * توليده: openssl rand -base64 32. تغييره يُبطل الأسرار المحفوظة (يلزم إدخالها من جديد).
+     */
+    INTEGRATIONS_MASTER_KEY: z
+      .string()
+      .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes encoded as base64')
+      .optional(),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;
@@ -33,6 +41,13 @@ const envSchema = z
         code: 'custom',
         path: ['OTP_PROVIDER'],
         message: 'console OTP provider is not allowed in production',
+      });
+    }
+    if (!env.INTEGRATIONS_MASTER_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['INTEGRATIONS_MASTER_KEY'],
+        message: 'INTEGRATIONS_MASTER_KEY is required in production',
       });
     }
     if (env.PAYMENT_PROVIDER === 'mock') {
