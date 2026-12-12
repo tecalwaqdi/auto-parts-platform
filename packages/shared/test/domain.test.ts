@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  parseSarInput,
   DEFAULT_PLATFORM_SETTINGS,
   InvalidTransitionError,
   PricingError,
@@ -308,5 +309,22 @@ describe('schemas', () => {
       validityHours: 48,
     });
     expect(r.success).toBe(false);
+  });
+});
+
+describe('parseSarInput', () => {
+  it('accepts Latin and Arabic digits with up to two decimals', () => {
+    expect(parseSarInput('285')).toBe(28_500);
+    expect(parseSarInput('285.5')).toBe(28_550);
+    expect(parseSarInput('٢٨٥٫٥٠')).toBe(28_550);
+    expect(parseSarInput(' 1 200 ')).toBe(120_000);
+    expect(parseSarInput('99 ر.س')).toBe(9_900);
+    expect(parseSarInput('0')).toBe(0);
+  });
+
+  it('rejects anything else', () => {
+    for (const bad of ['', 'مية', '1.234', '-5', '1e3', '12.3.4', '9999999999']) {
+      expect(parseSarInput(bad)).toBeNull();
+    }
   });
 });

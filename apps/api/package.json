@@ -9,7 +9,8 @@
     "start": "node --env-file-if-exists=../../.env dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src test",
-    "test": "vitest run"
+    "test": "vitest run",
+    "whatsapp:templates": "tsx --env-file-if-exists=../../.env src/whatsapp/print-templates.ts"
   },
   "dependencies": {
     "@app/db": "workspace:*",

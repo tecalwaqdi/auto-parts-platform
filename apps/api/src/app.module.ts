@@ -6,7 +6,7 @@ import { AdminController } from './admin/admin.controller.js';
 import { AuditService } from './audit/audit.service.js';
 import { AuthController } from './auth/auth.controller.js';
 import { AuthGuard } from './auth/auth.guard.js';
-import { ConsoleOtpSender, OTP_SENDER } from './auth/otp.provider.js';
+import { ConsoleOtpSender, OTP_SENDER, WhatsAppOtpSender } from './auth/otp.provider.js';
 import { OtpService } from './auth/otp.service.js';
 import { CatalogController } from './catalog/catalog.controller.js';
 import { AllExceptionsFilter } from './common/exception.filter.js';
@@ -28,6 +28,19 @@ import { SettingsController } from './settings/settings.controller.js';
 import { SettingsService } from './settings/settings.service.js';
 import { SuppliersController } from './suppliers/suppliers.controller.js';
 import { SuppliersService } from './suppliers/suppliers.service.js';
+import { WhatsAppInbound } from './whatsapp/inbound.service.js';
+import { OfferFlowService } from './whatsapp/offer-flow.service.js';
+import { WhatsAppOutbox } from './whatsapp/outbox.service.js';
+import { SignedTokens } from './whatsapp/signed-token.js';
+import { SupplierLinkController } from './whatsapp/supplier-link.controller.js';
+import { WhatsAppConfig } from './whatsapp/whatsapp.config.js';
+import { WhatsAppController } from './whatsapp/whatsapp.controller.js';
+import {
+  CloudApiTransport,
+  MockWhatsAppTransport,
+  WHATSAPP_TRANSPORT,
+  WhatsAppTransportRouter,
+} from './whatsapp/whatsapp.transport.js';
 
 /**
  * Modular Monolith: كل مجال في مجلد مستقل، والوحدة الجذرية تربطها.
@@ -60,14 +73,27 @@ export class AppModule {
         SuppliersController,
         SettingsController,
         AdminController,
+        WhatsAppController,
+        SupplierLinkController,
       ],
       providers: [
         { provide: ENV, useValue: env },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: AuthGuard },
         { provide: APP_FILTER, useClass: AllExceptionsFilter },
-        // مزوّدو الخدمات الخارجية: يُستبدلون بالتنفيذ الحقيقي في المرحلتين 5 و6
-        { provide: OTP_SENDER, useClass: ConsoleOtpSender },
+        // مزوّدو الخدمات الخارجية
+        {
+          provide: OTP_SENDER,
+          useClass: env.OTP_PROVIDER === 'whatsapp' ? WhatsAppOtpSender : ConsoleOtpSender,
+        },
+        WhatsAppConfig,
+        CloudApiTransport,
+        MockWhatsAppTransport,
+        { provide: WHATSAPP_TRANSPORT, useClass: WhatsAppTransportRouter },
+        WhatsAppOutbox,
+        SignedTokens,
+        WhatsAppInbound,
+        OfferFlowService,
         { provide: PAYMENT_PROVIDER, useClass: MockPaymentProvider },
         PrismaService,
         AuditService,
