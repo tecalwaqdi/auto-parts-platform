@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "rootDir": ".", "types": ["node"] },
+  "include": ["src", "generated", "prisma/seed.ts", "prisma.config.ts"]
+}

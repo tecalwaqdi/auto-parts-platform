@@ -1,0 +1,506 @@
+// مخطط قاعدة بيانات منصة وساطة قطع غيار السيارات
+// كل المبالغ بالهللات (Int). 1 ريال = 100 هللة.
+
+generator client {
+  provider               = "prisma-client"
+  output                 = "../generated/prisma"
+  moduleFormat           = "esm"
+  importFileExtension    = "js"
+  generatedFileExtension = "ts"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ========== التعدادات ==========
+
+enum UserRole {
+  CUSTOMER
+  SUPPLIER
+  SYSTEM_ADMIN
+  OPERATIONS
+  FINANCE
+  CUSTOMER_SERVICE
+  CONTENT_EDITOR
+  ANALYST
+}
+
+enum RfqStatus {
+  DRAFT
+  OPEN
+  OFFERS_RECEIVED
+  OFFER_SELECTED
+  PAID
+  COMPLETED
+  NOT_SOLD
+  DISPUTED
+  EXPIRED
+  CANCELLED
+}
+
+enum OfferStatus {
+  SUBMITTED
+  SELECTED
+  UNLOCKED
+  REJECTED
+  WITHDRAWN
+  EXPIRED
+}
+
+enum PartCondition {
+  ORIGINAL
+  AFTERMARKET
+  USED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum CommissionStatus {
+  PROVISIONAL
+  CONFIRMED
+  VOIDED
+  PAID
+}
+
+enum SupplierStatus {
+  ACTIVE
+  SUSPENDED
+  INACTIVE
+}
+
+enum SaleAnswer {
+  YES
+  NO
+}
+
+enum DisputeStatus {
+  OPEN
+  RESOLVED
+}
+
+// ========== البيانات المرجعية ==========
+
+model City {
+  id        String  @id @default(cuid())
+  slug      String  @unique
+  nameAr    String
+  nameEn    String
+  isActive  Boolean @default(true)
+  sortOrder Int     @default(0)
+
+  rfqs           Rfq[]
+  supplierCities SupplierCity[]
+  suppliersBased Supplier[]
+}
+
+model Make {
+  id        String  @id @default(cuid())
+  slug      String  @unique
+  nameAr    String
+  nameEn    String
+  isActive  Boolean @default(true)
+  sortOrder Int     @default(0)
+
+  models        CarModel[]
+  rfqs          Rfq[]
+  supplierMakes SupplierMake[]
+}
+
+model CarModel {
+  id       String  @id @default(cuid())
+  makeId   String
+  slug     String
+  nameAr   String
+  nameEn   String
+  yearFrom Int
+  yearTo   Int?
+  isActive Boolean @default(true)
+
+  make  Make   @relation(fields: [makeId], references: [id])
+  trims Trim[]
+  rfqs  Rfq[]
+
+  @@unique([makeId, slug])
+}
+
+/// الفئة أو المحرك — فقط للموديلات التي تختلف قطعها
+model Trim {
+  id       String  @id @default(cuid())
+  modelId  String
+  nameAr   String
+  engine   String?
+  yearFrom Int?
+  yearTo   Int?
+
+  model CarModel @relation(fields: [modelId], references: [id])
+  rfqs  Rfq[]
+}
+
+model PartCategory {
+  id        String  @id @default(cuid())
+  slug      String  @unique
+  nameAr    String
+  nameEn    String
+  icon      String
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+
+  partNames          PartName[]
+  rfqItems           RfqItem[]
+  supplierCategories SupplierCategory[]
+}
+
+/// اسم القطعة ومرادفاتها: فحمات = تيل = بريك باد
+model PartName {
+  id         String   @id @default(cuid())
+  categoryId String
+  nameAr     String
+  nameEn     String?
+  synonyms   String[]
+
+  category PartCategory @relation(fields: [categoryId], references: [id])
+  rfqItems RfqItem[]
+
+  @@unique([categoryId, nameAr])
+}
+
+// ========== المستخدمون ==========
+
+model User {
+  id           String    @id @default(cuid())
+  role         UserRole
+  phone        String?   @unique
+  email        String?   @unique
+  /// للإدارة فقط (العملاء والموردون يدخلون برمز تحقق)
+  passwordHash String?
+  name         String?
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+  lastLoginAt  DateTime?
+
+  rfqs      Rfq[]
+  supplier  Supplier?
+  payments  Payment[]
+  auditLogs AuditLog[]
+  ratings   Rating[]
+  settings  Setting[]
+  disputes  Dispute[]
+}
+
+model OtpChallenge {
+  id         String    @id @default(cuid())
+  phone      String
+  codeHash   String
+  expiresAt  DateTime
+  attempts   Int       @default(0)
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, createdAt])
+}
+
+// ========== الموردون ==========
+
+model Supplier {
+  id                String         @id @default(cuid())
+  userId            String?        @unique
+  /// اسم المحل — لا يظهر للعميل قبل الدفع
+  name              String
+  ownerName         String?
+  phone             String         @unique
+  whatsappPhone     String
+  baseCityId        String
+  address           String?
+  latitude          Float?
+  longitude         Float?
+  vatNumber         String?
+  status            SupplierStatus @default(ACTIVE)
+  /// حد مديونية خاص بهذا المورد (يتجاوز الإعداد العام إن وُجد)
+  creditLimitAmount Int?
+  creditLimitCount  Int?
+  notes             String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  user        User?              @relation(fields: [userId], references: [id])
+  baseCity    City               @relation(fields: [baseCityId], references: [id])
+  cities      SupplierCity[]
+  makes       SupplierMake[]
+  categories  SupplierCategory[]
+  dispatches  RfqDispatch[]
+  offers      Offer[]
+  commissions Commission[]
+  ratings     Rating[]
+}
+
+model SupplierCity {
+  supplierId String
+  cityId     String
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  city       City     @relation(fields: [cityId], references: [id])
+
+  @@id([supplierId, cityId])
+  @@index([cityId])
+}
+
+/// لا صفوف = كل الماركات
+model SupplierMake {
+  supplierId String
+  makeId     String
+  supplier   Supplier @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  make       Make     @relation(fields: [makeId], references: [id])
+
+  @@id([supplierId, makeId])
+}
+
+/// لا صفوف = كل التصنيفات
+model SupplierCategory {
+  supplierId String
+  categoryId String
+  supplier   Supplier     @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  category   PartCategory @relation(fields: [categoryId], references: [id])
+
+  @@id([supplierId, categoryId])
+}
+
+// ========== الطلبات والعروض ==========
+
+model Rfq {
+  id              String    @id @default(cuid())
+  /// الرقم المعروض: R-00001
+  seq             Int       @unique @default(autoincrement())
+  customerId      String
+  cityId          String
+  makeId          String
+  modelId         String
+  year            Int
+  trimId          String?
+  vin             String?
+  notes           String?
+  status          RfqStatus @default(OPEN)
+  expiresAt       DateTime
+  selectedOfferId String?   @unique
+  selectedAt      DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  customer         User              @relation(fields: [customerId], references: [id])
+  city             City              @relation(fields: [cityId], references: [id])
+  make             Make              @relation(fields: [makeId], references: [id])
+  model            CarModel          @relation(fields: [modelId], references: [id])
+  trim             Trim?             @relation(fields: [trimId], references: [id])
+  selectedOffer    Offer?            @relation("SelectedOffer", fields: [selectedOfferId], references: [id])
+  items            RfqItem[]
+  dispatches       RfqDispatch[]
+  offers           Offer[]           @relation("RfqOffers")
+  payments         Payment[]
+  saleConfirmation SaleConfirmation?
+  dispute          Dispute?
+  rating           Rating?
+
+  @@index([customerId, createdAt])
+  @@index([status, expiresAt])
+}
+
+model RfqItem {
+  id          String   @id @default(cuid())
+  rfqId       String
+  categoryId  String
+  partNameId  String?
+  description String
+  quantity    Int
+  partNumber  String?
+  imageKeys   String[]
+
+  rfq        Rfq          @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  category   PartCategory @relation(fields: [categoryId], references: [id])
+  partName   PartName?    @relation(fields: [partNameId], references: [id])
+  offerLines OfferLine[]
+}
+
+/// إرسال الطلب لمورد مطابق
+model RfqDispatch {
+  id            String    @id @default(cuid())
+  rfqId         String
+  supplierId    String
+  sentAt        DateTime  @default(now())
+  declinedAt    DateTime?
+  declineReason String?
+
+  rfq      Rfq      @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+
+  @@unique([rfqId, supplierId])
+  @@index([supplierId, sentAt])
+}
+
+model Offer {
+  id                String      @id @default(cuid())
+  /// الرقم المعروض: Q-0001
+  seq               Int         @unique @default(autoincrement())
+  rfqId             String
+  supplierId        String
+  status            OfferStatus @default(SUBMITTED)
+  itemsTotal        Int
+  deliveryAvailable Boolean
+  deliveryFee       Int
+  deliveryDays      Int?
+  total             Int
+  warrantyMonths    Int         @default(0)
+  vatRegistered     Boolean
+  validUntil        DateTime
+  /// ملاحظة المورد بعد حذف أي بيانات تواصل
+  note              String?
+  noteRedacted      Boolean     @default(false)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  rfq        Rfq         @relation("RfqOffers", fields: [rfqId], references: [id], onDelete: Cascade)
+  supplier   Supplier    @relation(fields: [supplierId], references: [id])
+  lines      OfferLine[]
+  selectedBy Rfq?        @relation("SelectedOffer")
+  payments   Payment[]
+  commission Commission?
+
+  @@unique([rfqId, supplierId])
+  @@index([rfqId, total])
+}
+
+model OfferLine {
+  id        String        @id @default(cuid())
+  offerId   String
+  rfqItemId String
+  condition PartCondition
+  quantity  Int
+  unitPrice Int
+  lineTotal Int
+  note      String?
+
+  offer   Offer   @relation(fields: [offerId], references: [id], onDelete: Cascade)
+  rfqItem RfqItem @relation(fields: [rfqItemId], references: [id])
+
+  @@unique([offerId, rfqItemId])
+}
+
+// ========== الدفع والعمولات ==========
+
+/// دفع العميل لرسوم فتح العرض
+model Payment {
+  id             String        @id @default(cuid())
+  rfqId          String
+  offerId        String
+  customerId     String
+  amount         Int
+  status         PaymentStatus @default(PENDING)
+  provider       String
+  providerRef    String?       @unique
+  /// يمنع إنشاء دفعتين لنفس المحاولة
+  idempotencyKey String        @unique
+  failureReason  String?
+  createdAt      DateTime      @default(now())
+  confirmedAt    DateTime?
+  refundedAt     DateTime?
+
+  rfq      Rfq   @relation(fields: [rfqId], references: [id])
+  offer    Offer @relation(fields: [offerId], references: [id])
+  customer User  @relation(fields: [customerId], references: [id])
+
+  @@index([rfqId, status])
+}
+
+/// عمولة المورد عند إتمام البيع
+model Commission {
+  id          String           @id @default(cuid())
+  offerId     String           @unique
+  supplierId  String
+  saleAmount  Int
+  amount      Int
+  status      CommissionStatus @default(PROVISIONAL)
+  createdAt   DateTime         @default(now())
+  confirmedAt DateTime?
+  voidedAt    DateTime?
+  paidAt      DateTime?
+
+  offer    Offer    @relation(fields: [offerId], references: [id])
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+
+  @@index([supplierId, status])
+}
+
+/// سؤال الطرفين: هل تم البيع؟
+model SaleConfirmation {
+  id             String      @id @default(cuid())
+  rfqId          String      @unique
+  askAt          DateTime
+  deadlineAt     DateTime
+  customerAnswer SaleAnswer?
+  supplierAnswer SaleAnswer?
+  resolvedAt     DateTime?
+
+  rfq Rfq @relation(fields: [rfqId], references: [id], onDelete: Cascade)
+
+  @@index([resolvedAt, askAt])
+}
+
+model Dispute {
+  id           String        @id @default(cuid())
+  rfqId        String        @unique
+  status       DisputeStatus @default(OPEN)
+  evidenceKeys String[]
+  resolution   String?
+  resolvedById String?
+  createdAt    DateTime      @default(now())
+  resolvedAt   DateTime?
+
+  rfq        Rfq   @relation(fields: [rfqId], references: [id])
+  resolvedBy User? @relation(fields: [resolvedById], references: [id])
+}
+
+model Rating {
+  id         String   @id @default(cuid())
+  rfqId      String   @unique
+  supplierId String
+  customerId String
+  score      Int
+  comment    String?
+  createdAt  DateTime @default(now())
+
+  rfq      Rfq      @relation(fields: [rfqId], references: [id])
+  supplier Supplier @relation(fields: [supplierId], references: [id])
+  customer User     @relation(fields: [customerId], references: [id])
+}
+
+// ========== النظام ==========
+
+/// إعدادات قابلة للتعديل من لوحة الإدارة (الرسوم، العمولات، الحدود...)
+model Setting {
+  key         String   @id
+  value       Json
+  updatedById String?
+  updatedAt   DateTime @updatedAt
+
+  updatedBy User? @relation(fields: [updatedById], references: [id])
+}
+
+/// سجل تدقيق لا يمكن تعديله أو حذفه (محمي بمشغّل في قاعدة البيانات)
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String
+  reason     String?
+  data       Json?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+}
