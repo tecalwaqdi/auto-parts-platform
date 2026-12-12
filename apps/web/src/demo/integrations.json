@@ -1,0 +1,192 @@
+[
+  {
+    "key": "whatsapp",
+    "label": "واتساب (WhatsApp Cloud API)",
+    "description": "رموز التحقق وإشعارات الطلبات والعروض للعملاء والموردين.",
+    "fields": [
+      {
+        "key": "provider",
+        "label": "وضع التشغيل",
+        "secret": false,
+        "required": true,
+        "options": [
+          { "value": "cloud", "label": "حقيقي (Cloud API)" },
+          { "value": "mock", "label": "تجريبي (لا يرسل شيئًا)" }
+        ]
+      },
+      { "key": "phoneNumberId", "label": "Phone Number ID", "secret": false, "required": true },
+      {
+        "key": "businessAccountId",
+        "label": "WhatsApp Business Account ID",
+        "secret": false,
+        "required": false
+      },
+      {
+        "key": "graphVersion",
+        "label": "إصدار Graph API",
+        "secret": false,
+        "required": false,
+        "placeholder": "v23.0"
+      },
+      {
+        "key": "templateLang",
+        "label": "لغة القوالب",
+        "secret": false,
+        "required": false,
+        "placeholder": "ar"
+      },
+      {
+        "key": "offerFlowId",
+        "label": "معرّف نموذج تقديم العرض (Flow ID)",
+        "secret": false,
+        "required": false
+      },
+      {
+        "key": "opsAlertPhone",
+        "label": "جوال تنبيهات فريق التشغيل",
+        "secret": false,
+        "required": false,
+        "placeholder": "9665XXXXXXXX"
+      },
+      { "key": "accessToken", "label": "Access Token (دائم)", "secret": true, "required": true },
+      {
+        "key": "appSecret",
+        "label": "App Secret (للتحقق من توقيع الإشعارات)",
+        "secret": true,
+        "required": true
+      },
+      { "key": "verifyToken", "label": "Webhook Verify Token", "secret": true, "required": true },
+      {
+        "key": "flowPrivateKey",
+        "label": "المفتاح الخاص لنماذج Flows (PEM)",
+        "secret": true,
+        "required": false,
+        "help": "multiline"
+      },
+      {
+        "key": "flowPrivateKeyPassphrase",
+        "label": "كلمة مرور المفتاح الخاص",
+        "secret": true,
+        "required": false
+      }
+    ],
+    "enabled": false,
+    "config": {},
+    "secrets": {
+      "accessToken": { "set": false, "hint": null },
+      "appSecret": { "set": false, "hint": null },
+      "verifyToken": { "set": false, "hint": null },
+      "flowPrivateKey": { "set": false, "hint": null },
+      "flowPrivateKeyPassphrase": { "set": false, "hint": null }
+    },
+    "missingRequired": ["provider", "phoneNumberId", "accessToken", "appSecret", "verifyToken"],
+    "updatedAt": null
+  },
+  {
+    "key": "payment",
+    "label": "بوابة الدفع",
+    "description": "تحصيل رسوم فتح العرض (مدى، Visa، Apple Pay).",
+    "fields": [
+      {
+        "key": "provider",
+        "label": "المزود",
+        "secret": false,
+        "required": true,
+        "options": [
+          { "value": "moyasar", "label": "ميسر Moyasar" },
+          { "value": "tap", "label": "تاب Tap" },
+          { "value": "hyperpay", "label": "هايبر باي HyperPay" },
+          { "value": "paytabs", "label": "PayTabs" },
+          { "value": "other", "label": "مزود آخر" }
+        ]
+      },
+      {
+        "key": "publishableKey",
+        "label": "المفتاح العام (Publishable Key)",
+        "secret": false,
+        "required": false
+      },
+      {
+        "key": "merchantId",
+        "label": "رقم التاجر / Entity ID",
+        "secret": false,
+        "required": false
+      },
+      {
+        "key": "secretKey",
+        "label": "المفتاح السري (Secret Key)",
+        "secret": true,
+        "required": true
+      },
+      {
+        "key": "webhookSecret",
+        "label": "سر توقيع الإشعارات (Webhook Secret)",
+        "secret": true,
+        "required": true
+      }
+    ],
+    "enabled": false,
+    "config": {},
+    "secrets": {
+      "secretKey": { "set": false, "hint": null },
+      "webhookSecret": { "set": false, "hint": null }
+    },
+    "missingRequired": ["provider", "secretKey", "webhookSecret"],
+    "updatedAt": null
+  },
+  {
+    "key": "sms",
+    "label": "الرسائل النصية SMS",
+    "description": "بديل لرموز التحقق إن تعذّر واتساب.",
+    "fields": [
+      {
+        "key": "provider",
+        "label": "المزود",
+        "secret": false,
+        "required": true,
+        "options": [
+          { "value": "unifonic", "label": "Unifonic" },
+          { "value": "taqnyat", "label": "تقنيات Taqnyat" },
+          { "value": "msegat", "label": "Msegat" },
+          { "value": "other", "label": "مزود آخر" }
+        ]
+      },
+      { "key": "senderId", "label": "اسم المرسل (Sender ID)", "secret": false, "required": true },
+      {
+        "key": "apiBaseUrl",
+        "label": "رابط الـ API (لمزود آخر)",
+        "secret": false,
+        "required": false
+      },
+      { "key": "apiKey", "label": "مفتاح الـ API", "secret": true, "required": true }
+    ],
+    "enabled": false,
+    "config": {},
+    "secrets": { "apiKey": { "set": false, "hint": null } },
+    "missingRequired": ["provider", "senderId", "apiKey"],
+    "updatedAt": null
+  },
+  {
+    "key": "maps",
+    "label": "الخرائط",
+    "description": "عرض موقع المحل للعميل بعد فتح العرض.",
+    "fields": [
+      {
+        "key": "provider",
+        "label": "المزود",
+        "secret": false,
+        "required": true,
+        "options": [
+          { "value": "google", "label": "Google Maps" },
+          { "value": "mapbox", "label": "Mapbox" }
+        ]
+      },
+      { "key": "apiKey", "label": "مفتاح الـ API", "secret": true, "required": true }
+    ],
+    "enabled": false,
+    "config": {},
+    "secrets": { "apiKey": { "set": false, "hint": null } },
+    "missingRequired": ["provider", "apiKey"],
+    "updatedAt": null
+  }
+]

@@ -3,6 +3,11 @@
  */
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:4000/api/v1';
 
+/** نسخة العرض التجريبية: خادم وهمي داخل المتصفح بدل الخادم الحقيقي */
+export const DEMO_MODE = process.env.NEXT_PUBLIC_DEMO === '1';
+/** المعرّف الذي تُبنى به صفحة تفاصيل الطلب في النسخة الثابتة */
+export const DEMO_PARAM = '_';
+
 const TOKEN_KEY = 'qitaa.token';
 
 export class ApiError extends Error {
@@ -34,6 +39,19 @@ export async function api<T>(
   path: string,
   init: { method?: string; body?: unknown; auth?: boolean } = {},
 ): Promise<T> {
+  if (DEMO_MODE) {
+    const { demoApi, DemoError } = await import('@/demo/backend');
+    try {
+      return (await demoApi(path, init, init.auth === false ? null : session.get())) as T;
+    } catch (err) {
+      if (err instanceof DemoError) {
+        if (err.status === 401) session.clear();
+        throw new ApiError(err.status, err.code, err.message, err.details);
+      }
+      throw err;
+    }
+  }
+
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (init.body !== undefined) headers['Content-Type'] = 'application/json';
   const token = init.auth === false ? null : session.get();

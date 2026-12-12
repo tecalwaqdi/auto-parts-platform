@@ -1,0 +1,180 @@
+{
+  "makes": [
+    {
+      "id": "mk1",
+      "nameAr": "تويوتا",
+      "models": [
+        { "id": "md1", "nameAr": "برادو", "yearFrom": 1996, "yearTo": null },
+        { "id": "md2", "nameAr": "فورتشنر", "yearFrom": 2005, "yearTo": null },
+        { "id": "md3", "nameAr": "كامري", "yearFrom": 1990, "yearTo": null },
+        { "id": "md4", "nameAr": "كورولا", "yearFrom": 1990, "yearTo": null },
+        { "id": "md5", "nameAr": "لاندكروزر", "yearFrom": 1990, "yearTo": null },
+        { "id": "md6", "nameAr": "هايلكس", "yearFrom": 1990, "yearTo": null },
+        { "id": "md7", "nameAr": "يارس", "yearFrom": 2000, "yearTo": null }
+      ]
+    },
+    {
+      "id": "mk2",
+      "nameAr": "هيونداي",
+      "models": [
+        { "id": "md8", "nameAr": "أكسنت", "yearFrom": 1995, "yearTo": null },
+        { "id": "md9", "nameAr": "إلنترا", "yearFrom": 1995, "yearTo": null },
+        { "id": "md10", "nameAr": "توسان", "yearFrom": 2005, "yearTo": null },
+        { "id": "md11", "nameAr": "سانتافي", "yearFrom": 2001, "yearTo": null },
+        { "id": "md12", "nameAr": "سوناتا", "yearFrom": 1995, "yearTo": null }
+      ]
+    },
+    {
+      "id": "mk3",
+      "nameAr": "نيسان",
+      "models": [
+        { "id": "md13", "nameAr": "إكس تريل", "yearFrom": 2001, "yearTo": null },
+        { "id": "md14", "nameAr": "التيما", "yearFrom": 1998, "yearTo": null },
+        { "id": "md15", "nameAr": "باترول", "yearFrom": 1990, "yearTo": null },
+        { "id": "md16", "nameAr": "صني", "yearFrom": 1990, "yearTo": null },
+        { "id": "md17", "nameAr": "نافارا", "yearFrom": 1998, "yearTo": null }
+      ]
+    },
+    {
+      "id": "mk4",
+      "nameAr": "كيا",
+      "models": [
+        { "id": "md18", "nameAr": "K5", "yearFrom": 2010, "yearTo": null },
+        { "id": "md19", "nameAr": "بيجاس", "yearFrom": 2017, "yearTo": null },
+        { "id": "md20", "nameAr": "سبورتاج", "yearFrom": 1995, "yearTo": null },
+        { "id": "md21", "nameAr": "سورينتو", "yearFrom": 2002, "yearTo": null },
+        { "id": "md22", "nameAr": "سيراتو", "yearFrom": 2004, "yearTo": null }
+      ]
+    },
+    {
+      "id": "mk5",
+      "nameAr": "شفروليه",
+      "models": [
+        { "id": "md23", "nameAr": "تاهو", "yearFrom": 1995, "yearTo": null },
+        { "id": "md24", "nameAr": "سلفرادو", "yearFrom": 1999, "yearTo": null },
+        { "id": "md25", "nameAr": "كابتيفا", "yearFrom": 2006, "yearTo": null },
+        { "id": "md26", "nameAr": "ماليبو", "yearFrom": 1997, "yearTo": null }
+      ]
+    },
+    {
+      "id": "mk6",
+      "nameAr": "فورد",
+      "models": [
+        { "id": "md27", "nameAr": "F-150", "yearFrom": 1990, "yearTo": null },
+        { "id": "md28", "nameAr": "إكسبلورر", "yearFrom": 1991, "yearTo": null },
+        { "id": "md29", "nameAr": "إكسبيديشن", "yearFrom": 1997, "yearTo": null },
+        { "id": "md30", "nameAr": "توروس", "yearFrom": 1990, "yearTo": null }
+      ]
+    },
+    {
+      "id": "mk7",
+      "nameAr": "هوندا",
+      "models": [
+        { "id": "md31", "nameAr": "CR-V", "yearFrom": 1996, "yearTo": null },
+        { "id": "md32", "nameAr": "أكورد", "yearFrom": 1990, "yearTo": null },
+        { "id": "md33", "nameAr": "سيفيك", "yearFrom": 1990, "yearTo": null }
+      ]
+    },
+    {
+      "id": "mk8",
+      "nameAr": "جي إم سي",
+      "models": [
+        { "id": "md34", "nameAr": "سييرا", "yearFrom": 1990, "yearTo": null },
+        { "id": "md35", "nameAr": "يوكن", "yearFrom": 1992, "yearTo": null }
+      ]
+    },
+    {
+      "id": "mk9",
+      "nameAr": "ميتسوبيشي",
+      "models": [
+        { "id": "md36", "nameAr": "أتراج", "yearFrom": 2013, "yearTo": null },
+        { "id": "md37", "nameAr": "باجيرو", "yearFrom": 1990, "yearTo": null },
+        { "id": "md38", "nameAr": "لانسر", "yearFrom": 1990, "yearTo": null }
+      ]
+    },
+    {
+      "id": "mk10",
+      "nameAr": "لكزس",
+      "models": [
+        { "id": "md39", "nameAr": "ES", "yearFrom": 1990, "yearTo": null },
+        { "id": "md40", "nameAr": "LX", "yearFrom": 1996, "yearTo": null }
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "ct1",
+      "nameAr": "المحرك وملحقاته",
+      "partNames": [
+        { "id": "pn1", "nameAr": "بواجي", "synonyms": ["شمعات الاحتراق", "بلف"] },
+        { "id": "pn2", "nameAr": "سير مكينة", "synonyms": ["سير الدينمو", "سير المروحة"] },
+        { "id": "pn3", "nameAr": "طرمبة ماء", "synonyms": ["مضخة ماء", "واتر بمب"] },
+        { "id": "pn4", "nameAr": "كويلات", "synonyms": ["ملف إشعال", "كويل"] }
+      ]
+    },
+    {
+      "id": "ct2",
+      "nameAr": "الفرامل",
+      "partNames": [
+        { "id": "pn5", "nameAr": "فحمات أمامي", "synonyms": ["تيل أمامي", "بريك باد أمامي"] },
+        { "id": "pn6", "nameAr": "فحمات خلفي", "synonyms": ["تيل خلفي", "بريك باد خلفي"] },
+        { "id": "pn7", "nameAr": "قرص فرامل", "synonyms": ["هوبات", "ديسك"] }
+      ]
+    },
+    {
+      "id": "ct3",
+      "nameAr": "نظام التعليق",
+      "partNames": [
+        { "id": "pn8", "nameAr": "بلف عكس", "synonyms": ["كفرات المقص"] },
+        { "id": "pn9", "nameAr": "مساعدات أمامي", "synonyms": ["ممتص صدمات", "شوك أب"] },
+        { "id": "pn10", "nameAr": "مقصات", "synonyms": ["مقص أمامي"] }
+      ]
+    },
+    {
+      "id": "ct4",
+      "nameAr": "الكهرباء والبطارية",
+      "partNames": [
+        { "id": "pn11", "nameAr": "بطارية", "synonyms": ["ركم", "بطارية سيارة"] },
+        { "id": "pn12", "nameAr": "دينمو", "synonyms": ["مولد كهرباء", "الترنيتر"] },
+        { "id": "pn13", "nameAr": "سلف", "synonyms": ["مارش", "ستارتر"] }
+      ]
+    },
+    {
+      "id": "ct5",
+      "nameAr": "التبريد والرديتر",
+      "partNames": [
+        { "id": "pn14", "nameAr": "رديتر", "synonyms": ["مبرد", "راديتر"] },
+        { "id": "pn15", "nameAr": "كمبروسر مكيف", "synonyms": ["ضاغط المكيف"] },
+        { "id": "pn16", "nameAr": "مروحة رديتر", "synonyms": ["مروحة تبريد"] }
+      ]
+    },
+    {
+      "id": "ct6",
+      "nameAr": "ناقل الحركة",
+      "partNames": [
+        { "id": "pn17", "nameAr": "عكوس", "synonyms": ["عمود الدوران", "درايف شافت"] },
+        { "id": "pn18", "nameAr": "قير", "synonyms": ["ناقل حركة", "جير"] },
+        { "id": "pn19", "nameAr": "كلتش", "synonyms": ["دبرياج", "طقم كلتش"] }
+      ]
+    },
+    {
+      "id": "ct7",
+      "nameAr": "الهيكل والصاج",
+      "partNames": [
+        { "id": "pn20", "nameAr": "شمعة أمامية", "synonyms": ["اسطب أمامي", "فانوس أمامي"] },
+        { "id": "pn21", "nameAr": "صدام أمامي", "synonyms": ["دعامية أمامية"] },
+        { "id": "pn22", "nameAr": "مرآة جانبية", "synonyms": ["مراية"] }
+      ]
+    },
+    {
+      "id": "ct8",
+      "nameAr": "الفلاتر والزيوت",
+      "partNames": [
+        { "id": "pn23", "nameAr": "زيت مكينة", "synonyms": ["زيت محرك"] },
+        { "id": "pn24", "nameAr": "فلتر زيت", "synonyms": ["فلتر مكينة"] },
+        { "id": "pn25", "nameAr": "فلتر مكيف", "synonyms": ["فلتر كابينة"] },
+        { "id": "pn26", "nameAr": "فلتر هواء", "synonyms": ["فلتر مكينة هواء"] }
+      ]
+    }
+  ]
+}

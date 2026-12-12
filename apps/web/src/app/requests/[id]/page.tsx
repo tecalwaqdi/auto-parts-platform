@@ -3,7 +3,7 @@
 import { useParams, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
 import { QuoteCard, QuoteList, RequestProgress, StatusBadge, formatSar } from '@/components/brand';
-import { api, errorMessage } from '@/lib/api';
+import { DEMO_PARAM, api, errorMessage } from '@/lib/api';
 import { conditionsSummary, deliveryLabel, warrantyLabel } from '@/lib/labels';
 import type { RfqDetail } from '@/lib/types';
 import { useAuth } from '@/lib/use-auth';
@@ -11,7 +11,12 @@ import { useAuth } from '@/lib/use-auth';
 const POLL_MS = 15_000;
 
 export default function RequestDetailPage() {
-  const { id } = useParams<{ id: string }>();
+  const params = useParams<{ id: string }>();
+  // في النسخة الثابتة تُخدم كل الطلبات من صفحة واحدة، فنقرأ الرقم من الرابط نفسه
+  const id =
+    params.id === DEMO_PARAM && typeof window !== 'undefined'
+      ? (window.location.pathname.split('/').filter(Boolean)[1] ?? params.id)
+      : params.id;
   const me = useAuth(['CUSTOMER']);
   const router = useRouter();
   const [rfq, setRfq] = useState<RfqDetail | null>(null);

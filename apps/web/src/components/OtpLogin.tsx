@@ -2,7 +2,8 @@
 
 import { normalizeSaudiMobile } from '@app/shared';
 import { useState } from 'react';
-import { api, errorMessage, session } from '@/lib/api';
+import { DEMO_LOGINS } from '@/demo/logins';
+import { DEMO_MODE, api, errorMessage, session } from '@/lib/api';
 
 interface Props {
   title: string;
@@ -94,6 +95,11 @@ export function OtpLogin({ title, subtitle, onSuccess }: Props) {
               required
             />
           </label>
+          {DEMO_MODE && (
+            <p className="text-sm text-ink-muted">
+              نسخة تجريبية: الرمز <bdi className="w-num">{DEMO_LOGINS.otp}</bdi>
+            </p>
+          )}
           {error && <p className="error-box">{error}</p>}
           <button className="w-btn w-btn--primary" disabled={busy || code.length !== 6}>
             {busy ? 'جارٍ التحقق…' : 'تحقق وادخل'}
