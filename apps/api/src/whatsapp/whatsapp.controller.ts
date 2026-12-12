@@ -51,7 +51,7 @@ export class WhatsAppController {
     @Res() res: Response,
   ) {
     const cfg = await this.config.get();
-    if (mode === 'subscribe' && token && token === cfg.verifyToken) {
+    if (mode === 'subscribe' && cfg.verifyToken && token === cfg.verifyToken) {
       res
         .status(200)
         .type('text/plain')

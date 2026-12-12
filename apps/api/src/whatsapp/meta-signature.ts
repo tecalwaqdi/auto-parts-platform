@@ -9,7 +9,7 @@ export function verifyMetaSignature(
   header: string | undefined,
   appSecret: string,
 ): boolean {
-  if (!rawBody || !header?.startsWith('sha256=')) return false;
+  if (!appSecret || !rawBody || !header?.startsWith('sha256=')) return false;
   const expected = Buffer.from(
     `sha256=${createHmac('sha256', appSecret).update(rawBody).digest('hex')}`,
   );

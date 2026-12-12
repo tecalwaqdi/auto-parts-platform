@@ -570,4 +570,33 @@ describe('WhatsApp notifications and flows', () => {
       .query({ 'hub.mode': 'subscribe', 'hub.verify_token': 'wrong', 'hub.challenge': '42' })
       .expect(403);
   });
+
+  // يبقى آخر اختبار: إعدادات لوحة التحكم تُحفظ في ذاكرة مؤقتة لمدة 30 ثانية
+  it('uses the WhatsApp settings saved from the admin panel over environment variables', async () => {
+    await ctx.http
+      .put('/api/v1/admin/integrations/whatsapp')
+      .set(auth(adminToken))
+      .send({
+        enabled: true,
+        config: { provider: 'mock', phoneNumberId: '1234567890' },
+        secrets: {
+          accessToken: 'admin-access-token-1234',
+          appSecret: 'admin-app-secret-1234',
+          verifyToken: 'admin-verify-token-1234',
+        },
+        reason: 'ربط واتساب من لوحة التحكم',
+      })
+      .expect(200);
+    const handshake = (token: string) =>
+      ctx.http
+        .get('/api/v1/whatsapp/webhook')
+        .query({ 'hub.mode': 'subscribe', 'hub.verify_token': token, 'hub.challenge': '7' });
+    await handshake('admin-verify-token-1234').expect(200);
+    await handshake(VERIFY_TOKEN).expect(403);
+    const empty = { object: 'whatsapp_business_account', entry: [] };
+    await postWebhook(empty).expect(401);
+    await postWebhook(empty, signMetaBody(JSON.stringify(empty), 'admin-app-secret-1234')).expect(
+      200,
+    );
+  });
 });

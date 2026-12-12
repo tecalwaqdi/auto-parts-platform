@@ -4,8 +4,8 @@ import { z } from 'zod';
  * التحقق من متغيرات البيئة عند الإقلاع: الخادم يرفض العمل بإعدادات ناقصة أو خاطئة
  * بدل أن يفشل لاحقًا أثناء طلب حقيقي.
  */
-const DEV_APP_SECRET = 'dev-only-whatsapp-app-secret';
-const DEV_VERIFY_TOKEN = 'dev-only-whatsapp-verify-token';
+export const DEV_APP_SECRET = 'dev-only-whatsapp-app-secret';
+export const DEV_VERIFY_TOKEN = 'dev-only-whatsapp-verify-token';
 const DEV_LINK_SECRET = 'dev-only-supplier-link-secret-change-me-please';
 
 const envSchema = z
@@ -58,42 +58,38 @@ const envSchema = z
     SUPPLIER_LINK_SECRET: z.string().min(32).default(DEV_LINK_SECRET),
     /** عنوان الواجهة العامة: تُبنى منه الروابط داخل رسائل واتساب */
     PUBLIC_WEB_URL: z.url().default('http://localhost:3000'),
+    /**
+     * مفتاح تشفير أسرار المزودين الخارجيين المحفوظة من لوحة الإدارة: 32 بايت بصيغة base64.
+     * توليده: openssl rand -base64 32. تغييره يُبطل الأسرار المحفوظة (يلزم إدخالها من جديد).
+     */
+    INTEGRATIONS_MASTER_KEY: z
+      .string()
+      .refine((v) => Buffer.from(v, 'base64').length === 32, 'must be 32 bytes encoded as base64')
+      .optional(),
   })
   .superRefine((env, ctx) => {
-    if (
-      env.OTP_PROVIDER === 'whatsapp' &&
-      env.WHATSAPP_PROVIDER !== 'cloud' &&
-      env.NODE_ENV === 'production'
-    ) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['OTP_PROVIDER'],
-        message: 'whatsapp OTP requires WHATSAPP_PROVIDER=cloud',
-      });
-    }
     if (env.NODE_ENV !== 'production') return;
-    if (env.WHATSAPP_PROVIDER === 'mock') {
+    // إعدادات واتساب يمكن أن تأتي من لوحة التحكم، فلا تُفرض هنا؛ وفي الإنتاج يرفض
+    // WhatsAppConfig وضع المحاكاة وأسرار التطوير وقت التشغيل.
+    if (env.SUPPLIER_LINK_SECRET === DEV_LINK_SECRET) {
       ctx.addIssue({
         code: 'custom',
-        path: ['WHATSAPP_PROVIDER'],
-        message: 'mock WhatsApp provider is not allowed in production',
+        path: ['SUPPLIER_LINK_SECRET'],
+        message: 'SUPPLIER_LINK_SECRET must be set in production',
       });
-    }
-    const devDefaults = [
-      ['WHATSAPP_APP_SECRET', DEV_APP_SECRET],
-      ['WHATSAPP_VERIFY_TOKEN', DEV_VERIFY_TOKEN],
-      ['SUPPLIER_LINK_SECRET', DEV_LINK_SECRET],
-    ] as const;
-    for (const [key, devValue] of devDefaults) {
-      if (env[key] === devValue) {
-        ctx.addIssue({ code: 'custom', path: [key], message: `${key} must be set in production` });
-      }
     }
     if (env.OTP_PROVIDER === 'console') {
       ctx.addIssue({
         code: 'custom',
         path: ['OTP_PROVIDER'],
         message: 'console OTP provider is not allowed in production',
+      });
+    }
+    if (!env.INTEGRATIONS_MASTER_KEY) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['INTEGRATIONS_MASTER_KEY'],
+        message: 'INTEGRATIONS_MASTER_KEY is required in production',
       });
     }
     if (env.PAYMENT_PROVIDER === 'mock') {

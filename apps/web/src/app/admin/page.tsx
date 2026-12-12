@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { StatusBadge, formatSar } from '@/components/brand';
 import { api, errorMessage } from '@/lib/api';
 import { useAuth } from '@/lib/use-auth';
+import { AdminNav } from './AdminNav';
 
 interface Overview {
   periodDays: number;
@@ -12,7 +13,7 @@ interface Overview {
   offerRate: number;
   unlockedOffers: number;
   feesCollected: number;
-  unpaidCommissions: number;
+  completedSales: number;
   needsAttention: {
     id: string;
     code: string;
@@ -43,12 +44,13 @@ export default function AdminHomePage() {
         { label: 'نسبة الطلبات التي تلقت عروضًا', value: `${Math.round(data.offerRate * 100)}%` },
         { label: 'عروض مفتوحة (مدفوعة)', value: String(data.unlockedOffers) },
         { label: 'رسوم محصلة', value: formatSar(data.feesCollected) },
-        { label: 'عمولات غير مسددة', value: formatSar(data.unpaidCommissions) },
+        { label: 'بيوع مكتملة', value: data.completedSales.toLocaleString('ar-SA') },
       ]
     : [];
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
+      <AdminNav />
       <h1 className="font-display text-3xl font-bold">لوحة المعلومات التنفيذية</h1>
       {data && <p className="text-ink-muted">آخر {data.periodDays} يومًا</p>}
       {error && <p className="error-box mt-4">{error}</p>}

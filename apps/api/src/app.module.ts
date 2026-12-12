@@ -12,6 +12,8 @@ import { CatalogController } from './catalog/catalog.controller.js';
 import { AllExceptionsFilter } from './common/exception.filter.js';
 import { ENV, type Env } from './config/env.js';
 import { HealthController } from './health.controller.js';
+import { IntegrationsController } from './integrations/integrations.controller.js';
+import { IntegrationsService } from './integrations/integrations.service.js';
 import { MaintenanceScheduler } from './jobs/maintenance.scheduler.js';
 import { MaintenanceService } from './jobs/maintenance.service.js';
 import { NotificationsService } from './notifications/notifications.service.js';
@@ -72,6 +74,7 @@ export class AppModule {
         PaymentsController,
         SuppliersController,
         SettingsController,
+        IntegrationsController,
         AdminController,
         WhatsAppController,
         SupplierLinkController,
@@ -98,6 +101,7 @@ export class AppModule {
         PrismaService,
         AuditService,
         SettingsService,
+        IntegrationsService,
         NotificationsService,
         OtpService,
         SuppliersService,
